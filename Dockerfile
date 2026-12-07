@@ -1,4 +1,5 @@
 # Build the static site for local images.
+ARG SITE_SOURCE=local-site
 FROM node:26.9.0-bookworm-slim AS builder
 
 WORKDIR /app
@@ -12,6 +13,8 @@ RUN npm run build
 FROM scratch AS local-site
 COPY --from=builder /app/dist/ /
 
+FROM ${SITE_SOURCE} AS site
+
 FROM node:26.9.0-bookworm-slim AS runner
 
 WORKDIR /app
@@ -19,8 +22,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev
 
-ARG SITE_SOURCE=local-site
-COPY --from=${SITE_SOURCE} / ./dist
+COPY --from=site / ./dist
 COPY scripts/presence.mjs scripts/preview.mjs ./scripts/
 
 ENV HOST=0.0.0.0
