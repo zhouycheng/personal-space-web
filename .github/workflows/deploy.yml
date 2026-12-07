@@ -21,19 +21,21 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - name: Prepare the validated journal runtime manifest
-        run: node scripts/journal-content.mjs --strict
-      - run: npm run check:boundaries
-      - run: npm run check:types
-      - run: npm run test:unit
+      - run: npm run check
+      - run: node --test tests/*.test.mjs
       - run: npm run build
-
-  scene-debug-panel-policy:
-    name: Check production scene debug panel setting
-    uses: ./.github/workflows/scene-debug-panel-policy.yml
+      - name: Upload verified site
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.JUSTINSPACE_AUTO_DEPLOY == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: verified-site
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
 
   publish:
-    needs: [verify, scene-debug-panel-policy]
+    needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.JUSTINSPACE_AUTO_DEPLOY == 'true'
     runs-on: ubuntu-latest
     concurrency:
@@ -42,14 +44,17 @@ jobs:
     permissions:
       contents: read
       packages: write
-    env:
-      PUBLIC_SCENE_DEBUG_PANEL: ${{ vars.PUBLIC_SCENE_DEBUG_PANEL || 'false' }}
     outputs:
       image: ${{ steps.publish.outputs.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download verified site
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: verified-site
+          path: dist/
       - name: Build and publish immutable image
         id: publish
         env:
@@ -60,20 +65,20 @@ jobs:
           cache_ref="ghcr.io/zhouycheng/personal-space-web:buildcache"
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker buildx create --name justinspace-builder --driver docker-container --use
-          docker buildx inspect --bootstrap
           cache_from=()
           if docker buildx imagetools inspect --raw "$cache_ref" >/dev/null 2>&1; then
             cache_from+=(--cache-from "type=registry,ref=$cache_ref")
           fi
           docker buildx build --pull --push \
-            --build-arg "PUBLIC_SCENE_DEBUG_PANEL=${PUBLIC_SCENE_DEBUG_PANEL}" \
+            --build-context verified-site=dist \
+            --build-arg SITE_SOURCE=verified-site \
             --tag "$image_tag" \
             "${cache_from[@]}" \
             --cache-to "type=registry,ref=$cache_ref,mode=min,ignore-error=true" \
             --metadata-file "$RUNNER_TEMP/image-metadata.json" \
             .
           digest="$(jq -er '."containerimage.digest" | select(test("^sha256:[0-9a-f]{64}$"))' "$RUNNER_TEMP/image-metadata.json")"
-          docker pull "ghcr.io/zhouycheng/personal-space-web@${digest}"
+          docker buildx imagetools inspect --raw "ghcr.io/zhouycheng/personal-space-web@${digest}" >/dev/null
           docker logout ghcr.io >/dev/null
           echo "image=ghcr.io/zhouycheng/personal-space-web@${digest}" >> "$GITHUB_OUTPUT"
 
@@ -130,9 +135,8 @@ jobs:
           health="$(curl --fail --silent --show-error --connect-timeout 10 --max-time 30 \
             --retry 10 --retry-all-errors --retry-delay 3 \
             "${base_url}/api/health")"
-          jq -e '.ok == true and .desktopEntries > 0 and .canvas == true and .journal.ok == true' \
-            <<< "$health" >/dev/null
-          for route in / /home /works /canvas /os; do
+          jq -e '.ok == true' <<< "$health" >/dev/null
+          for route in / /projects/ /journal/; do
             curl --fail --silent --show-error --connect-timeout 10 --max-time 30 \
               --retry 10 --retry-all-errors --retry-delay 3 \
               "${base_url}${route}" >/dev/null
@@ -152,7 +156,4 @@ jobs:
           base_url="${PRODUCTION_URL%/}"
           curl --fail --silent --show-error --connect-timeout 10 --max-time 30 \
             "${base_url}/api/health" | jq -e '.ok == true' >/dev/null
-          for route in / /home /works /canvas /os; do
-            curl --fail --silent --show-error --connect-timeout 10 --max-time 30 \
-              "${base_url}${route}" >/dev/null
-          done
+          curl --fail --silent --show-error --connect-timeout 10 --max-time 30 "$base_url/" >/dev/null

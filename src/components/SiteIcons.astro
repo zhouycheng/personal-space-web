@@ -1,0 +1,8 @@
+---
+const revision = '1da5f248'
+---
+<link rel="icon" type="image/svg+xml" href={`/favicon.svg?v=${revision}`} />
+{[32, 64, 128].map(size => (
+  <link rel="icon" type="image/png" sizes={`${size}x${size}`} href={`/img/favicon-${size}.png?v=${revision}`} />
+))}
+<link rel="apple-touch-icon" sizes="180x180" href={`/img/apple-touch-icon.png?v=${revision}`} />

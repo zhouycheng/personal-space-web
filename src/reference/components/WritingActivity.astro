@@ -1,0 +1,191 @@
+---
+import { writingActivity, type Entry } from '../journal'
+
+interface Props { entries: Entry[] }
+const years = writingActivity(Astro.props.entries)
+---
+
+{years.length > 0 && (
+  <section class="activity" aria-labelledby="activity-title">
+    <h2 id="activity-title">Writing activity</h2>
+    <div class="year">
+      Year
+      {years.length === 1 ? <strong>{years[0].year}</strong> : (
+        <select aria-label="Year">
+          {years.map(({ year }) => <option>{year}</option>)}
+        </select>
+      )}
+    </div>
+    {years.map(({ year, total, activeDays, weeks, halves }, index) => (
+      <div data-year={year} hidden={index !== 0}>
+        <div class="stats" aria-live="polite">
+          {total} {total === 1 ? 'post' : 'posts'} · {activeDays} {activeDays === 1 ? 'day' : 'days'} in {year}
+        </div>
+        <div class="calendar" style={`--weeks:${weeks}`} role="group" aria-label={`Writing activity in ${year}`}>
+          {halves.map(half => (
+            <div class="half" style={`--half-weeks:${half.weeks}`}>
+              <div class="months" aria-hidden="true">
+                {half.months.map(month => (
+                  <span style={`--week:${month.week};--half-week:${month.halfWeek}`}>{month.name}</span>
+                ))}
+              </div>
+              <div class="weekdays" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
+              {Array.from({ length: half.pad }, () => <span class="pad" />)}
+              {half.dates.map(({ day, entries }) => {
+                if (!entries.length) return <span class="day" />
+                const first = entries[0]
+                const label = entries.length === 1 ? `${first.label} · ${first.title}` : `${first.label} · ${entries.length} posts`
+                return (
+                  <a
+                    class="day" data-level={Math.min(entries.length, 4)}
+                    href={entries.length === 1 ? first.href : '#' + first.slug}
+                    data-theme-link aria-label={label} title={label} data-day={day}
+                  />
+                )
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+    ))}
+    <div class="key">
+      <span>Published posts · Beijing time</span>
+      <span class="scale">
+        Less {Array.from({ length: 5 }, (_, i) => <i data-level={i} />)} More
+      </span>
+    </div>
+  </section>
+)}
+
+<script>
+  const select = document.querySelector<HTMLSelectElement>('.activity select')
+  if (select) {
+    const showYear = () => {
+      for (const panel of document.querySelectorAll<HTMLElement>('.activity [data-year]'))
+        panel.hidden = panel.dataset.year !== select.value
+    }
+    select.addEventListener('change', showYear)
+    window.addEventListener('pageshow', showYear)
+  }
+</script>
+
+<style>
+  .activity {
+    --empty: #eae5dd;
+    --first: #547cea;
+    --second: #345fdb;
+    --third: #143ec9;
+    --fourth: #082797;
+    --gap: 3px;
+    position: relative;
+    margin-top: clamp(2.25rem, 4.55vw, 4.625rem);
+    color: var(--muted);
+    font: 400 .875rem/1.4 var(--pangram);
+    container-type: inline-size;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(html:not([data-light])) .activity {
+      --empty: #2b303d;
+      --first: #6885e6;
+      --second: #839ef6;
+      --third: #a3b6ff;
+      --fourth: #c5d2ff;
+    }
+  }
+  h2 {
+    color: var(--text);
+    font: 600 clamp(1.125rem, 2.15vw, 1.375rem)/1.2 var(--pangram);
+    letter-spacing: -.017em;
+    margin: 0 5.5rem .375rem 0;
+  }
+  .year {
+    position: absolute;
+    top: .75rem;
+    right: 0;
+    display: flex;
+    gap: .6em;
+    align-items: baseline;
+  }
+  strong, select {
+    color: var(--text);
+    font: 600 1.0625rem/1.4 var(--pangram);
+  }
+  select { background: var(--paper); border: 1px solid var(--rule); padding: .3rem; border-radius: .3rem; }
+  .calendar {
+    margin: 1.625rem 0 1.125rem;
+    font-size: .75rem;
+  }
+  .calendar, .half {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: 2.25rem repeat(var(--weeks), minmax(0, 1fr));
+    grid-template-rows: auto repeat(7, auto);
+    gap: var(--gap);
+  }
+  /* The July boundary shares a week on desktop. Narrow screens restart the grid there. */
+  .half { display: contents; }
+  .half + .half :is(.weekdays, .pad) { display: none; }
+  .months {
+    grid-area: 1 / 2 / 2 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    padding-bottom: .5rem;
+    line-height: 1.1;
+  }
+  .months span { grid-column: var(--week) / span 3; }
+  .weekdays {
+    grid-area: 1 / 1 / -1 / 2;
+    display: grid;
+    grid-template-rows: subgrid;
+    align-items: center;
+    line-height: 0;
+  }
+  .weekdays span:nth-child(1) { grid-row: 3; }
+  .weekdays span:nth-child(2) { grid-row: 5; }
+  .weekdays span:nth-child(3) { grid-row: 7; }
+  .day, i {
+    background: var(--empty);
+    aspect-ratio: 1;
+    border-radius: 2px;
+  }
+  [data-level="1"] { background: var(--first); }
+  [data-level="2"] { background: var(--second); }
+  [data-level="3"] { background: var(--third); }
+  [data-level="4"] { background: var(--fourth); }
+  a { position: relative; }
+  a:is(:hover, :focus-visible) { outline: 1px solid var(--line); outline-offset: 2px; }
+  .key, .scale { display: flex; align-items: center; }
+  .key { flex-wrap: wrap; justify-content: space-between; gap: .5rem; font-size: .75rem; }
+  .scale { gap: 4px; }
+  i { width: .6875rem; }
+  i:first-child { margin-left: 4px; }
+  i:last-child { margin-right: 4px; }
+  @container (max-width: 35rem) {
+    .calendar { display: block; margin: 1.3125rem 0 .875rem; --gap: 2px; }
+    .half {
+      display: grid;
+      grid-template-columns: 1.8125rem repeat(var(--half-weeks), minmax(0, 1fr));
+    }
+    .half + .half { margin-top: 1.0625rem; }
+    .half + .half .weekdays { display: grid; }
+    .half + .half .pad { display: block; }
+    .months span { grid-column-start: var(--half-week); }
+    .key, .calendar { font-size: .6875rem; }
+    .scale { gap: 3px; }
+    i { width: .5625rem; }
+  }
+  @media (pointer: coarse) {
+    /* Keep larger touch targets behind all dates so adjacent links stay tappable. */
+    .calendar { isolation: isolate; }
+    span.day { pointer-events: none; }
+    a::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 50% auto auto 50%;
+      width: 44px;
+      height: 44px;
+      transform: translate(-50%, -50%);
+    }
+  }
+</style>

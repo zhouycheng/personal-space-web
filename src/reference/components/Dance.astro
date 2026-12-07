@@ -1,0 +1,157 @@
+<section class="dance" id="dance" aria-labelledby="dance-title">
+  <button
+    class="dance-art"
+    id="a-art"
+    data-art="dance"
+    type="button"
+    aria-label="Change dance step"
+    aria-pressed="false"
+  >
+    <svg viewBox="0 0 440 355" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="dance-press" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency=".079 .095" numOctaves="3" seed="11" result="tooth"/>
+          <feDisplacementMap in="SourceGraphic" in2="tooth" xChannelSelector="R" yChannelSelector="G" scale="3.1"/>
+        </filter>
+        <filter id="dance-specks" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency=".275 .52" numOctaves="3" seed="17"/>
+          <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -6.6 0 0 0 2.54" result="grain"/>
+          <feComposite in="SourceGraphic" in2="grain" operator="in"/>
+        </filter>
+        <pattern id="dance-drag" patternUnits="userSpaceOnUse" width="96" height="83" patternTransform="rotate(-27)">
+          <rect x="-1" y="-1" width="98" height="85" fill="var(--paper)" filter="url(#dance-specks)"/>
+          <path fill="var(--paper)" opacity=".7" d="M7 7L23 6L13 7.5ZM0 19L5 18L14 19ZM45 10L54 9L48 11ZM64 18Q86 16 94 17L81 18ZM19 29L36 27L24 29ZM36 33L64 31L54 33ZM27 37L33 36L29 38ZM2 53L26 50L17 52ZM69 51L80 50L73 52ZM74 55L93 53L80 55ZM29 69L37 68L34 69.5ZM49 76L72 74L52 76ZM4 80L18 79L13 80.6Z"/>
+        </pattern>
+        <g id="dance-face">
+          <path d="M-28 -20Q1 -44 29 -20Q36 -15 35 5C44 41 6 51 -18 27C-32 25 -39 9 -30 6Z" fill="var(--paper)" stroke="currentColor" stroke-width="3.3"/>
+          <path id="dance-hair" d="M-27 13Q-39 3 -46 -15L-58 -22L-41 -25Q-58 -39 -37 -35L-26 -34L-33 -48Q-20 -45 -12 -40Q-4 -37 6 -49L12 -41L26 -48L25 -39Q38 -38 47 -29L40 -23L48 -20Q46 -8 31 -10Q17 -9 9 -18Q-1 -7 -18 -5L-20 11Q-27 2 -29 8Z"/>
+          <use href="#dance-hair" fill="url(#dance-drag)"/>
+          <path d="M8 2Q5 -2 4 4L5 9Q10 10 8 2M28 2Q23 -1 24 7Q27 11 29 6Z"/>
+          <path d="M12 20Q19 25 26 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <path id="dance-shirt" d="M112 106C125 99 139 102 151 95Q171 113 187 96Q216 106 243 109L257 142L224 162L210 150L229 189Q202 196 169 195L109 188L125 155L96 171Q87 155 78 128Z"/>
+        <path id="dance-pants" d="M115 193Q154 204 187 199L222 195C254 166 281 181 277 201C274 216 252 223 241 226L183 235Q168 249 154 294L94 282L105 251Z"/>
+        <path id="dance-fold" d="M75 269Q76 234 103 231Q127 232 172 257L217 258Q258 236 290 230C328 226 342 269 305 294Q278 313 252 312Q231 324 187 325Q161 326 152 322L142 294Q133 298 119 300Q75 298 75 269Z"/>
+      </defs>
+      <path
+        id="a-ground"
+        d="M412 322C390 323.6 367 323.6 341 323.2C285 322 252 325 206 325C158 325 125 323.5 86 324C65 324.3 51 323.5 34 325"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+      />
+      <g class="hop" fill="none" stroke="currentColor" stroke-width="2.85" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M393 245C385 236 370 238 368 251L357 255L368 259C369 279 395 286 409 271Q420 273 425 266L418 266L424 258Q413 263 405 260M379 240Q373 234 377 233Q381 232 381 239L387 234"/>
+        <g class="skipping">
+          <path d="M378 250L378 251" stroke-width="4"/>
+          <path d="M393 245L399 254M383 260C392 260 397 251 410 250Q407 267 388 267M385 277L380 287L374 285M395 278L400 289L406 287"/>
+        </g>
+        <path class="resting" d="M393 245Q399 255 405 260M390 277L389 290L382 290M382 261C388 257 393 268 410 265C403 274 391 273 385 268M376 251Q379 247 382 251"/>
+      </g>
+      <g fill="currentColor" stroke-linecap="round" stroke-linejoin="round" filter="url(#dance-press)">
+        <g class="dancing">
+          <path d="M112 277L103 309L135 311L144 283Z" stroke="currentColor" stroke-width="3" fill="var(--paper)"/>
+          <path d="M102 298C120 310 132 298 139 304L137 324L62 324Q56 308 80 306Z"/>
+          <path d="M77 319L126 315L121 318Z" fill="var(--paper)"/>
+          <g class="kick">
+            <path d="M276 226L302 254L319 232L294 211Z" fill="var(--paper)" stroke="currentColor" stroke-width="3"/>
+            <path d="M289 256Q304 252 309 230L333 211Q353 201 353 224Q336 249 305 271Z"/>
+            <path d="M310 263Q333 244 348 219Q339 241 310 263" fill="var(--paper)"/>
+            <path id="dance-cuff" d="M231 209Q239 178 262 180Q283 181 306 218L271 250Q256 231 231 209"/>
+            <use href="#dance-cuff" fill="url(#dance-drag)"/>
+            <path d="M281 199L298 217L286 208ZM263 225L270 235L261 228Z" fill="var(--paper)"/>
+          </g>
+          <use href="#dance-pants"/>
+          <use href="#dance-pants" fill="url(#dance-drag)"/>
+          <path d="M175 237Q192 210 218 217Q195 219 175 237M113 264L128 222L122 249ZM97 275L127 284L106 280Z" fill="var(--paper)"/>
+          <path d="M99 134Q75 133 56 114Q41 87 37 93L40 105Q23 94 20 104Q17 121 46 126Q65 151 100 159Z" class="skin"/>
+          <g class="wave">
+            <path d="M223 127Q254 122 269 99Q264 76 272 76L278 89Q291 72 305 77Q313 95 286 107C269 142 255 150 231 149Z" class="skin"/>
+          </g>
+          <use href="#dance-shirt"/>
+          <use href="#dance-shirt" fill="url(#dance-drag)"/>
+          <path d="M110 193L155 197L195 203L177 201L169 204L100 195ZM86 126L122 99L109 113ZM221 113L245 110L257 132L240 113L223 116Z"/>
+          <path d="M101 162Q128 160 137 136L125 159L130 156L117 169ZM205 140L229 164L217 163ZM158 185L210 177L190 182Z" fill="var(--paper)"/>
+          <path d="M153 77L149 101Q165 122 189 102L178 83Z" class="skin"/>
+          <g class="nod"><use href="#dance-face" transform="translate(168 57) rotate(-12)"/></g>
+          <path d="M75 66L102 81Q82 77 75 66M94 52L111 71Q98 64 94 52M43 202Q78 219 95 209Q73 225 43 202M54 223Q68 231 82 228Q72 235 54 223"/>
+        </g>
+        <g class="seated">
+          <path d="M117 293C122 313 134 321 157 320L156 289Z" class="skin"/>
+          <use href="#dance-fold"/>
+          <use href="#dance-fold" fill="url(#dance-drag)"/>
+          <path id="dance-sleeves" d="M91 204C101 165 130 148 172 144L207 146C236 141 265 162 285 213L268 221L271 240L241 259Q206 267 134 252L109 242L113 216Z"/>
+          <use href="#dance-sleeves" fill="url(#dance-drag)"/>
+          <path d="M160 129L156 150Q178 168 199 151L193 124Z" class="skin"/>
+          <use href="#dance-face" transform="translate(177 93) rotate(9) scale(1.16)"/>
+          <g transform="rotate(-8 194 210)">
+            <path d="M140 161Q139 154 148 154L248 157L247 261L141 256Z" fill="var(--paper)"/>
+            <path d="M151 154L150 248L154 175L210 166L143 165L148 161L231 163L234 200L243 167L244 159L153 159Z"/>
+            <path d="M182 182L211 182L214 187L181 186Z"/>
+          </g>
+          <path d="M247 208L274 194C291 247 270 251 207 236C183 230 183 214 195 212L209 214Q207 202 221 206L248 219Z" class="skin"/>
+          <path d="M97 200L124 206L126 229Q149 233 180 222Q203 204 201 218C225 207 239 230 207 239C144 263 86 262 97 200Z" class="skin"/>
+          <path d="M75 268Q94 225 125 245Q172 266 217 272C186 275 146 257 123 250Q94 238 75 268M190 270Q239 264 275 243L310 241Q269 231 240 250Z" fill="var(--paper)"/>
+          <path d="M93 264Q122 253 194 279Q116 259 93 264M119 300C166 269 246 283 294 248C253 286 165 275 119 300M201 324Q259 311 289 280Q268 311 201 324" fill="var(--paper)"/>
+        </g>
+      </g>
+    </svg>
+  </button>
+  <div class="dance-copy">
+    <div aria-live="polite" aria-atomic="true">
+      <h2 class="section-title" id="dance-title">
+        <span id="a-phrase" data-journal="I’m keeping a journal.">I’m learning to dance.</span>
+      </h2>
+      <p data-journal="It helps me find my own rhythm.">I want to remember my first steps.</p>
+    </div>
+    <div class="btns">
+      <button class="btn" type="button" aria-haspopup="dialog" aria-controls="dance-log">Dance log</button>
+      <a class="btn" href="/journal/" data-theme-link>Journal <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+
+  <dialog id="dance-log" aria-labelledby="log-title" closedby="any">
+    <form method="dialog">
+      <h2 class="section-title" id="log-title">Dance log</h2>
+      <button aria-label="Close">×</button>
+    </form>
+    <time datetime="2026-12-05">Sat, Dec 5, 2026</time>
+    <p>I went dancing for the first time today.</p>
+  </dialog>
+</section>
+
+<script>
+  const dancer = document.querySelector<HTMLButtonElement>('.dance-art')!
+  const copy = Array.from(document.querySelectorAll<HTMLElement>('.dance-copy [data-journal]'), el => ({
+    el,
+    dance: el.textContent,
+    journal: el.dataset.journal!,
+  }))
+
+  dancer.addEventListener('click', () => {
+    dancer.ariaPressed = String(dancer.ariaPressed !== 'true')
+  })
+
+  function preview(isJournal: boolean) {
+    dancer.disabled = isJournal
+    for (const { el, dance, journal } of copy) {
+      el.textContent = isJournal ? journal : dance
+    }
+  }
+
+  // Restore the pose even when the browser had to rebuild the homepage on Back.
+  if (history.state?.journalPreview) preview(true)
+  for (const button of document.querySelectorAll<HTMLElement>('.dance-copy .btn')) {
+    const isJournal = button instanceof HTMLAnchorElement
+    const activate = () => {
+      if (dancer.disabled === isJournal) return
+      preview(isJournal)
+      history.replaceState({ ...history.state, journalPreview: isJournal }, '')
+    }
+    button.addEventListener('pointerenter', activate)
+    button.addEventListener('focus', activate)
+    button.addEventListener('click', activate)
+  }
+
+  document.querySelector('[aria-controls="dance-log"]')!.addEventListener('click', () => {
+    document.querySelector<HTMLDialogElement>('#dance-log')!.showModal()
+  })
+</script>

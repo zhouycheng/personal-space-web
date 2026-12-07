@@ -1,0 +1,28 @@
+Greg Skriloff · Homepage reference
+
+Source: https://github.com/gskril/gregskril.com/tree/118a780683089620d44b3241117e46fceda91d27
+Website: https://gregskril.com/
+The original site design and illustrations are by Erin, Good Bread (https://goodbread.nyc/).
+The original homepage text is by Greg Skriloff.
+Fonts: Pangram and Pangram Compact
+Rayce supplied the camera roll photos and the illustrations for the contact portrait and site icon.
+
+This local adaptation uses the homepage, interactive line, photo pile, lightbox
+and stickers. It serves assets locally and lists Rayce’s projects.
+The upstream package identifies the software license as ISC. Check separate rights
+for typefaces, artwork, photography, recordings and text before public use.
+
+ISC License
+Copyright (c) Greg Skriloff and contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
+IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.

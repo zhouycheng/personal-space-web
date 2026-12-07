@@ -1,0 +1,219 @@
+@font-face {
+  font-family: 'Pangram';
+  src: url(/fonts/pangram-regular.woff2) format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Pangram';
+  src: url(/fonts/pangram-semibold.woff2) format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Pangram';
+  src: url(/fonts/pangram-extrabold.woff2) format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Pangram Compact';
+  src: url(/fonts/pangram-compact-regular.woff2) format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Pangram Compact';
+  src: url(/fonts/pangram-compact-bold.woff2) format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* Match the fallback font metrics to Pangram to reduce reflow on font swap. */
+@font-face {
+  font-family: 'Pangram Fallback';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 400;
+  size-adjust: 102.98%;
+  ascent-override: 78.66%;
+  descent-override: 22.34%;
+  line-gap-override: 9.71%;
+}
+@font-face {
+  font-family: 'Pangram Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 600 800;
+  size-adjust: 101.35%;
+  ascent-override: 79.92%;
+  descent-override: 22.69%;
+  line-gap-override: 9.87%;
+}
+@font-face {
+  font-family: 'Pangram Compact Fallback';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 400;
+  size-adjust: 94.18%;
+  ascent-override: 86%;
+  descent-override: 24.42%;
+  line-gap-override: 10.62%;
+}
+@font-face {
+  font-family: 'Pangram Compact Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 700;
+  size-adjust: 92.19%;
+  ascent-override: 87.86%;
+  descent-override: 24.95%;
+  line-gap-override: 10.85%;
+}
+
+/* ---------- palettes ----------
+   light  the Good Bread original: cobalt on cream
+   dark   charcoal: blue-grey near-black paper, cream ink, periwinkle line */
+:root {
+  --cobalt: #0033e6;
+  --cream: #fff6ea;
+  --cream-2: #ffeed8;
+  --lavender: #c8b5ff;
+  --pangram:
+    'Pangram', 'Pangram Fallback', ui-rounded, 'Arial Rounded MT Bold', system-ui,
+    sans-serif;
+  --compact:
+    'Pangram Compact', 'Pangram Compact Fallback', ui-rounded, system-ui, sans-serif;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+}
+
+:root {
+  color-scheme: light;
+  --paper: var(--cream);
+  --paper-2: var(--cream-2);
+  --ink: var(--cobalt);
+  --line: var(--cobalt);
+  --tip: var(--cobalt);
+  --hover: var(--lavender);
+  --hover-ink: var(--cobalt);
+  --scrim: rgb(255 246 234 / 0.9);
+  --print-edge: var(--cobalt);
+  --rule: rgb(0 51 230 / 0.2); /* light dividers between list rows */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-light]) {
+    color-scheme: dark;
+    --paper: #181b23;
+    --paper-2: #21252f;
+    --ink: var(--cream-2);
+    --line: #a3b6ff;
+    --tip: #a3b6ff;
+    --hover: var(--lavender);
+    --hover-ink: #181b23;
+    --scrim: rgb(24 27 35 / 0.92);
+    --print-edge: var(--cream-2);
+    --rule: rgb(255 238 216 / 0.16);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-group(root) {
+    animation-duration: 180ms;
+  }
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--compact);
+  font-size: 1.125rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+a {
+  color: inherit;
+}
+h1,
+h2 {
+  margin: 0;
+}
+::selection {
+  background: var(--hover);
+  color: var(--hover-ink);
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.section-title {
+  font-family: var(--pangram);
+  font-weight: 800;
+  font-size: clamp(1.5rem, 1.1rem + 1.9vw, 2.25rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  font-family: var(--pangram);
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding: calc(0.5rem + 1px) 2rem 0.5rem;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--paper);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.btn:hover,
+.btn:focus-visible {
+  background: var(--hover);
+  color: var(--hover-ink);
+  border-color: var(--hover);
+}
+
+@media (max-width: 819px) {
+  .btn {
+    font-size: 1.0625rem;
+    padding-inline: 1.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

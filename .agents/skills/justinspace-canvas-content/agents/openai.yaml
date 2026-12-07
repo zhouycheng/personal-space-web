@@ -1,4 +1,0 @@
-interface:
-  display_name: "JustinSpace Canvas Content"
-  short_description: "Maintain published canvas cards, edges, assets, layout, and UI."
-  default_prompt: "Use $justinspace-canvas-content to update the JustinSpace canvas content, default layout or card presentation."
