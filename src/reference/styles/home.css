@@ -1,0 +1,818 @@
+.page {
+  position: relative;
+  overflow: clip;
+}
+
+/* ---------- the line ---------- */
+#line {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+#line .stroke {
+  stroke: var(--line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.3s ease;
+}
+#tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  will-change: transform;
+  transition: opacity 0.25s ease;
+}
+#tip.on {
+  opacity: 1;
+}
+#tip span {
+  position: absolute;
+  display: block;
+  width: 2rem;
+  aspect-ratio: 1;
+  left: 0;
+  bottom: 0;
+  /* Keep the nib at the line endpoint as the feather leans. */
+  translate: -2.34% 2.08%;
+  transform-origin: 2.34% 97.92%;
+  rotate: var(--tilt, 0deg);
+  transition: rotate 120ms ease-out;
+  background: var(--tip);
+  mask: url('/img/quill.webp') center / contain no-repeat;
+}
+
+/* things that sit above the line */
+.hello-copy,
+.dance-copy,
+.dance-art,
+.things > *,
+.photos-head,
+.hi > * {
+  position: relative;
+  z-index: 2;
+}
+
+[data-art] svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* ---------- hello ---------- */
+.hello {
+  max-width: 96rem;
+  margin: 0 auto;
+  padding: var(--gutter);
+  display: grid;
+  grid-template-columns: 5fr 6fr;
+  gap: clamp(1.5rem, 5vw, 6rem);
+  align-items: center;
+  min-height: min(100vh, 56rem);
+  min-height: min(100svh, 56rem);
+}
+/* the line draws the portrait here; this box only holds the space */
+.hello-portrait {
+  justify-self: center;
+  width: min(100%, 21rem, 36vh); /* older browsers, without svh */
+  width: min(100%, 21rem, 36svh);
+  aspect-ratio: 438 / 632;
+}
+/* older browsers without aspect-ratio: hold the portrait's space with padding instead */
+@supports not (aspect-ratio: 1) {
+  .hello-portrait::before {
+    content: '';
+    display: block;
+    padding-top: 144.29%;
+  }
+  .hello-portrait noscript,
+  .hello-portrait > .portrait-still {
+    display: block;
+    margin-top: -144.29%;
+  }
+}
+.hello-copy {
+  max-width: 32rem;
+  padding-top: 2rem;
+}
+.lead {
+  font-family: var(--pangram);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-size: min(13.5vw, clamp(2.75rem, 1.6rem + 3.6vw, 4.5rem));
+  line-height: 1.02;
+  white-space: nowrap;
+  padding-top: 1.7em;
+  margin-bottom: 0.4em;
+  width: -webkit-fit-content;
+  width: fit-content;
+}
+.bird-origin {
+  display: inline-block;
+  position: relative;
+  vertical-align: baseline;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.bird-origin svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1em;
+  height: 1em;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hello-text p {
+  max-width: 26rem;
+}
+.aside {
+  margin-top: 0.6rem;
+}
+
+/* ---------- dance ---------- */
+.dance {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: clamp(6.5rem, 12vw, 11rem) var(--gutter) 3rem;
+  display: grid;
+  grid-template-columns: 6fr 5fr;
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: center;
+}
+.dance button {
+  cursor: pointer;
+}
+.dance-art {
+  max-width: 35rem;
+  justify-self: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--line);
+}
+.dance-art .skin {
+  fill: var(--paper);
+  stroke: currentColor;
+  stroke-width: 3.4;
+}
+[data-line] #a-ground {
+  visibility: hidden;
+}
+.dance-art:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.dance-art :is(.dancing, .seated) {
+  transform-origin: 170px 324px;
+}
+.dance-art:enabled .seated,
+.dance-art:disabled .dancing {
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(0.98, 0.93);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dance-art :is(.dancing, .seated) {
+    transition: opacity 160ms ease-out 70ms, transform 300ms cubic-bezier(0.2, 0.86, 0.4, 1.17) 40ms;
+  }
+  .dance-art:enabled .seated,
+  .dance-art:disabled .dancing {
+    transition: opacity 120ms ease-in, transform 120ms ease-in, visibility 0s 120ms;
+  }
+}
+.dance-art:disabled .skipping,
+.dance-art .resting {
+  display: none;
+}
+.dance-art:disabled .resting {
+  display: inline;
+}
+.dance-art .kick { transform-origin: 253px 202px; }
+.dance-art .wave { transform-origin: 242px 143px; }
+.dance-art .nod { transform-origin: 171px 95px; }
+.dance-art :is(.kick, .wave, .nod) {
+  transition: transform 0.36s cubic-bezier(0.24, 0.74, 0.36, 1.23);
+}
+.dance-art .hop {
+  transform: translateY(17px);
+  transform-origin: 392px 255px;
+  transition: transform 0.245s cubic-bezier(0.12, 0.8, 0.36, 1.09);
+}
+.dance-art[aria-pressed="true"] .kick { transform: rotate(-30deg); }
+.dance-art[aria-pressed="true"] .wave { transform: rotate(29deg); }
+.dance-art[aria-pressed="true"] .nod { transform: rotate(12deg); }
+.dance-art[aria-pressed="true"] .hop { transform: translate(4px, 10px) rotate(4deg); }
+.dance-art:disabled .hop { transform: translate(-19px, 33px); }
+.dance-copy {
+  max-width: 29rem;
+}
+.dance-copy .section-title {
+  font-size: clamp(1.625rem, 3.45vw, 2.65rem);
+  letter-spacing: -0.025em;
+  margin-bottom: 2.4rem;
+}
+.dance-copy p {
+  font-family: var(--pangram);
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  text-wrap: balance;
+}
+.dance-copy .btns {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+.dance-copy .btn {
+  padding-inline: clamp(1rem, 2.2vw, 1.75rem);
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border-color: var(--ink);
+}
+.dance-copy a span {
+  font: 600 1.16em/1 var(--pangram);
+  transform: translateY(-0.045em);
+}
+.dance-art:enabled + .dance-copy .btn:first-child,
+.dance-art:disabled + .dance-copy .btn:last-child {
+  color: var(--paper);
+  background: var(--ink);
+}
+.dance dialog {
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: 1rem;
+  padding: 0 clamp(1rem, 3vw, 2rem) 2rem;
+  max-width: calc(100% - 2rem);
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+}
+.dance dialog::backdrop {
+  background: var(--scrim);
+}
+.dance dialog form {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 1rem 0;
+}
+.dance dialog button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 1.5rem;
+}
+.dance time {
+  display: block;
+  font-size: 0.875rem;
+  margin-bottom: 0.5rem;
+}
+
+/* ---------- things ---------- */
+.things {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: clamp(6rem, 11vw, 9rem) var(--gutter) 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.things .section-title {
+  text-align: center;
+}
+.rows {
+  list-style: none;
+  margin: clamp(4.5rem, 7vw, 6rem) 0 0;
+  padding: 0;
+  width: 100%;
+}
+.rows li {
+  border-top: 1px solid var(--ink);
+}
+.rows li:last-child {
+  border-bottom: 1px solid var(--ink);
+}
+.rows a {
+  display: grid;
+  grid-template-columns: minmax(10rem, 20.5rem) 1fr auto;
+  gap: 0 1.5rem;
+  align-items: baseline;
+  padding: 0.7rem 0.25rem;
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.r-name {
+  font-family: var(--pangram);
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.5rem);
+  line-height: 2rem;
+}
+.r-desc {
+  font-size: 1.125rem;
+}
+.r-arrow {
+  font-family: var(--pangram);
+  font-size: 1.5rem;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+/* a hairline stroke reads as bold without making the name wider, so long names never re-wrap on hover */
+.rows a:hover .r-name,
+.rows a:focus-visible .r-name {
+  -webkit-text-stroke: 0.04em currentColor;
+}
+.rows a:hover .r-arrow,
+.rows a:focus-visible .r-arrow {
+  transform: translate(3px, -3px);
+}
+
+/* line.ts measures the space for the project tally. */
+.tally {
+  width: 100%;
+  max-width: 46rem;
+  height: 5rem;
+  margin-top: 3rem;
+}
+.tally-note {
+  text-align: center;
+  max-width: 25rem;
+  margin-top: 1rem;
+}
+.tally-note a {
+  display: block;
+  width: fit-content;
+  margin: 0.5rem auto 0;
+  text-underline-offset: 3px;
+}
+
+/* ---------- photos ---------- */
+.photos {
+  padding: clamp(6rem, 11vw, 9rem) 0 1rem;
+}
+.photos-head {
+  text-align: center;
+  padding: 0 var(--gutter);
+}
+.photos-hint {
+  margin-top: 0.5rem;
+}
+.photos-hint .coarse {
+  display: none;
+}
+@media (hover: none), (pointer: coarse) {
+  .photos-hint .fine {
+    display: none;
+  }
+  .photos-hint .coarse {
+    display: inline;
+  }
+}
+.pile {
+  position: relative;
+  z-index: 4;
+  width: min(100% - 2 * var(--gutter), 64rem);
+  margin: clamp(3.5rem, 6vw, 5rem) auto 0;
+  /* before photos.ts runs (or without it) the build's CSS sizes and fills the pile; then photos.ts sets the height */
+}
+.pile:not(.live)::before {
+  content: '';
+  display: block;
+}
+.pile.instant .print,
+.pile.instant .sticker {
+  transition: none;
+}
+.print {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  width: var(--w);
+  aspect-ratio: var(--ar);
+  border: 2px solid var(--print-edge);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: var(--paper-2);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 6px 18px -8px rgb(0 0 0 / 0.25);
+  display: block;
+  transform: translate(var(--x, 0px), var(--y, 0px)) rotate(var(--r, 0deg))
+    scale(var(--s, 1));
+  transition:
+    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s ease,
+    border-color 0.3s ease;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  font: inherit;
+  color: inherit;
+}
+.print img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.print:hover {
+  --s: 1.025;
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.1),
+    0 14px 30px -10px rgb(0 0 0 / 0.32);
+}
+.print.dragging {
+  --s: 1.06;
+  cursor: grabbing;
+  transition: box-shadow 0.2s ease;
+  box-shadow:
+    0 4px 8px rgb(0 0 0 / 0.12),
+    0 26px 50px -14px rgb(0 0 0 / 0.4);
+}
+.lifted {
+  visibility: hidden;
+} /* a photo that is out in the lightbox */
+.print:focus-visible {
+  outline-offset: 4px;
+}
+.sticker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  -webkit-tap-highlight-color: transparent;
+  transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s, 1));
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sticker:hover {
+  --s: 1.06;
+}
+.sticker.dragging {
+  --s: 1.12;
+  cursor: grabbing;
+  transition: none;
+  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.25));
+}
+.sticker-art {
+  display: block;
+  aspect-ratio: 384 / 316;
+  background: var(--line);
+  mask: url('/img/shuttlecock.webp') center / contain no-repeat;
+}
+
+/* one photo, opened up */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  touch-action: none;
+  outline: none;
+}
+.lightbox[hidden] {
+  display: none;
+}
+.closer-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.lightbox.open .closer-scrim {
+  opacity: 1;
+}
+.closer-print {
+  position: fixed;
+  left: 0;
+  top: 0;
+  margin: 0;
+  transform-origin: 50% 50%; /* lightbox.ts lines its center up with the thumbnail's */
+  will-change: transform;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  cursor: zoom-out;
+}
+.closer-print img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 2px solid var(--print-edge);
+  border-radius: 0.5rem;
+  background: var(--paper-2);
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.45);
+}
+.closer-print figcaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin-top: 0.9rem;
+  text-align: center;
+  font-family: var(--pangram);
+  font-size: 1.125rem;
+  color: var(--ink);
+  opacity: 0;
+  transition: opacity 0.25s ease 0.2s;
+}
+.lightbox.open figcaption {
+  opacity: 1;
+}
+.closer-print figcaption {
+  display: flex;
+  justify-content: center;
+  gap: 0.9rem;
+}
+.closer-nav {
+  position: fixed;
+  top: 50%;
+  z-index: 2;
+  translate: 0 -50%;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  cursor: pointer;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.25rem/1 var(--pangram);
+  opacity: 0;
+  transition:
+    opacity 0.25s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.closer-nav.prev {
+  left: max(1rem, 3vw);
+}
+.closer-nav.next {
+  right: max(1rem, 3vw);
+}
+.lightbox.open .closer-nav {
+  opacity: 1;
+}
+.closer-nav:hover,
+.closer-nav:focus-visible {
+  background: var(--hover);
+  color: var(--hover-ink);
+  border-color: var(--hover);
+}
+@media (hover: none), (pointer: coarse), (max-width: 699px) {
+  .closer-nav {
+    display: none;
+  }
+}
+.closer-close {
+  position: fixed;
+  top: max(1rem, 3vw);
+  right: max(1rem, 3vw);
+  z-index: 2;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  cursor: pointer;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  opacity: 0;
+  transition:
+    opacity 0.25s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.lightbox.open .closer-close {
+  opacity: 1;
+}
+.closer-close:hover,
+.closer-close:focus-visible {
+  background: var(--hover);
+  color: var(--hover-ink);
+  border-color: var(--hover);
+}
+
+/* ---------- say hi ---------- */
+.hi {
+  padding: clamp(6rem, 11vw, 9rem) var(--gutter) 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.hi-chat {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  max-width: 100%;
+  min-height: 6rem;
+  text-align: left;
+}
+.hi-me {
+  width: clamp(3.5rem, 8vw, 5rem);
+  aspect-ratio: 1;
+  flex: none;
+  object-fit: cover;
+  border-radius: 50%;
+  background: var(--paper-2);
+}
+.hi-bubble {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: 0.875rem 1.5rem;
+  border-radius: 1.65rem;
+  color: var(--paper);
+}
+.hi-shape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--line);
+  transform-origin: left center;
+}
+.hi-bubble svg {
+  position: absolute;
+  width: 1.55rem;
+  left: -0.85rem;
+  bottom: 0.5rem;
+  fill: var(--line);
+}
+.hi-bubble .section-title {
+  font-size: clamp(1.375rem, 2vw, 1.75rem);
+}
+#hi-status:not(:empty) {
+  margin-top: 0.2rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.hi-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 3.75rem;
+}
+.hi-end {
+  height: clamp(7rem, 11vw, 9rem);
+}
+
+/* ---------- medium screens ---------- */
+@media (max-width: 1023px) and (min-width: 820px) {
+  .hello {
+    grid-template-columns: 4fr 6fr;
+  }
+}
+
+/* ---------- small screens: one column, the line becomes a meander ---------- */
+@media (max-width: 819px) {
+  .hello {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    padding: 1.25rem var(--gutter) 0;
+    gap: 0;
+  }
+  .hello-copy {
+    order: 1;
+    padding-top: 1.75rem;
+    max-width: none;
+  }
+  /* small enough, and close enough, that my face shows on the first screen */
+  .hello-portrait {
+    order: 2;
+    width: min(58%, 15rem);
+    margin-top: 3.25rem;
+  }
+
+  .dance {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 6.5rem var(--gutter) 0;
+    gap: 1rem;
+  }
+  .dance-copy {
+    max-width: 22rem;
+    text-align: center;
+  }
+  .dance-art {
+    max-width: 22rem;
+  }
+  .dance-copy .section-title {
+    font-size: clamp(1.5rem, 7vw, 2rem);
+    margin-bottom: 1.15rem;
+  }
+  .dance-copy .btns {
+    justify-content: center;
+    margin-top: 1.25rem;
+  }
+
+  .things {
+    padding: 6.5rem var(--gutter) 0;
+  }
+  .rows {
+    margin: 2.25rem 0 0;
+  }
+  .rows a {
+    grid-template-columns: 1fr auto;
+    padding: 0.7rem 0;
+  }
+  .r-name {
+    grid-column: 1;
+  }
+  .r-desc {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    line-height: 1.35;
+    padding-bottom: 0.15rem;
+  }
+  .r-arrow {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .tally {
+    margin-top: 2.5rem;
+  }
+
+  .photos {
+    padding-top: 6.5rem;
+  }
+  .pile {
+    margin-top: 2.5rem;
+  }
+
+  .hi {
+    padding-top: 6.5rem;
+  }
+  .hi-chat {
+    gap: 1.25rem;
+    font-size: 1rem;
+  }
+  .hi-bubble {
+    padding: 0.75rem 1.125rem;
+    border-radius: 1.375rem;
+  }
+  .hi-links {
+    margin-top: 3rem;
+    gap: 0.4rem;
+  }
+  .hi-links .btn {
+    font-size: 0.9375rem;
+    padding-inline: 1rem;
+  }
+}
+
+/* the portrait as a plain drawing, for when the line can't run (it draws it otherwise) */
+.portrait-still {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.portrait-still path {
+  vector-effect: non-scaling-stroke;
+}

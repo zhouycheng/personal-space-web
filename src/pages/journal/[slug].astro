@@ -1,7 +1,83 @@
 ---
-import JustinAppShell from "../../presentation/ui/app/JustinAppShell.astro";
-import { journal } from "../../infrastructure/server/journal";
-const article=journal.articles.find(a=>a.slug===Astro.params.slug);
-if(!article)return new Response("日记不存在",{status:404});
+import Journal from '../../reference/layouts/Journal.astro'
+import { entries } from '../../reference/entries'
+import { SCRIBBLE } from '../../reference/scribble'
+
+export function getStaticPaths() {
+  return entries.map(entry => ({ params: { slug: entry.slug }, props: { entry } }))
+}
+
+const { entry } = Astro.props
 ---
-<JustinAppShell initialPage="journal" journalSlug={article.slug}/>
+
+<Journal title={entry.title}>
+  <article lang="zh-CN">
+    <header>
+      <time datetime={entry.day} lang="en">{entry.label}</time>
+      <h1>
+        {entry.title}
+        <svg viewBox="0 -8 307 40" preserveAspectRatio="none" aria-hidden="true">
+          <path d={SCRIBBLE} vector-effect="non-scaling-stroke" />
+        </svg>
+      </h1>
+      <div class="author" lang="en">
+        <img src="/img/rayce-portrait-224.webp" alt="" width="35" height="35" />
+        Rayce Zhou
+      </div>
+    </header>
+    <div class="prose" set:html={entry.html} />
+  </article>
+</Journal>
+
+<style>
+  article {
+    display: grid;
+    grid-template-columns: 38% 55%;
+    align-items: start;
+    gap: 7%;
+    max-width: 69.875rem;
+    margin: clamp(3.125rem, 6.9vw, 6.8125rem) auto 0;
+  }
+  header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    position: sticky;
+    top: .625rem;
+    padding-top: clamp(4.375rem, 11.9vw, 10.1875rem);
+  }
+  h1 {
+    margin-top: 1.35rem;
+    font: 700 clamp(1.9375rem, 4vw, 3.0625rem)/1.28 var(--song);
+    letter-spacing: .026em;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    width: fit-content;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: .34em;
+    margin-top: .1em;
+    overflow: visible;
+    stroke: var(--line);
+    stroke-linecap: round;
+    stroke-width: 2;
+    fill: none;
+  }
+  .author {
+    display: flex;
+    align-items: center;
+    gap: .55em;
+    margin-top: clamp(1.0625rem, 2.65vw, 2.25rem);
+    color: var(--text);
+    font: 400 clamp(.875rem, 1.52vw, 1.125rem)/1.25 var(--pangram);
+  }
+  img { width: 1.94em; border-radius: 50%; }
+  @media (max-width: 670px) {
+    article { display: block; margin-top: 0; max-width: 30.625rem; }
+    header { position: static; padding: clamp(2.625rem, 12vw, 4.6875rem) 0 clamp(2.1875rem, 10vw, 4.375rem); }
+    h1 { font-size: clamp(1.8125rem, 8.1vw, 2.25rem); margin-top: .9375rem; }
+  }
+</style>

@@ -1,0 +1,31 @@
+---
+interface Props {
+  href: string
+}
+---
+
+<a class="btn back-link" href={Astro.props.href} data-theme-link>&larr; <slot /></a>
+
+<script>
+  const link = document.querySelector<HTMLAnchorElement>('.back-link')!
+  const from = document.referrer && new URL(document.referrer)
+  // A history traversal restores the scroll position. Direct visits use the link itself.
+  if (from && from.origin === location.origin && from.pathname === link.pathname && history.length > 1) {
+    link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+      event.preventDefault()
+      history.back()
+    })
+  }
+</script>
+
+<style>
+  .back-link {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    padding: 0.35rem 1rem 0.3rem;
+  }
+  @media (pointer: coarse) {
+    .back-link { min-height: 44px; }
+  }
+</style>

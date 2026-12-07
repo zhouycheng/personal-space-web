@@ -1,4 +1,0 @@
-interface:
-  display_name: "JustinSpace Review and Delivery"
-  short_description: "Review changes and prepare handoffs with scoped validation."
-  default_prompt: "Use $justinspace-delivery for this JustinSpace review, validation report or handoff, selecting checks for the changed behavior and affected callers."

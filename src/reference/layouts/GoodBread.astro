@@ -1,0 +1,92 @@
+---
+/*
+  The site layout, in the Good Bread style (goodbread.nyc, designed by Erin).
+*/
+import '../styles/gb.css'
+import SiteIcons from '../../components/SiteIcons.astro'
+interface Props {
+  title: string
+  description: string
+}
+
+const { title, description } = Astro.props
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <SiteIcons />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <script is:inline>
+      if (new URLSearchParams(location.search).get('theme') === 'light')
+        document.documentElement.dataset.light = ''
+    </script>
+    <meta name="color-scheme" content="light dark" />
+    <link
+      rel="preload"
+      href="/fonts/pangram-extrabold.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/pangram-compact-regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <!-- without JavaScript, images that wait for the page to load (data-src) show their <noscript> copy instead -->
+    <noscript
+      ><style>
+        img[data-src] {
+          display: none;
+        }
+      </style></noscript
+    >
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+
+    <slot name="after" />
+
+    <!-- Defer photo requests until load. The inline fallback also works without module scripts. -->
+    <script is:inline>
+      ;(function () {
+        if (document.documentElement.hasAttribute('data-light')) {
+          for (const link of document.querySelectorAll('a[data-theme-link]'))
+            link.search = '?theme=light'
+        }
+        function reveal() {
+          var imgs = document.querySelectorAll('img[data-src]')
+          for (var i = 0; i < imgs.length; i++) {
+            var img = imgs[i]
+            // photos.ts may already know the exact size
+            if (img.getAttribute('data-sizes') && !img.getAttribute('sizes'))
+              img.sizes = img.getAttribute('data-sizes')
+            if (img.getAttribute('data-srcset'))
+              img.srcset = img.getAttribute('data-srcset')
+            img.src = img.getAttribute('data-src')
+            img.removeAttribute('data-src')
+          }
+          // if the line never started (a browser too old for it), show its finished drawings instead
+          if (!document.documentElement.hasAttribute('data-line')) {
+            var still = document.querySelectorAll('noscript[data-unless-line]')
+            for (var j = 0; j < still.length; j++)
+              still[j].insertAdjacentHTML('afterend', still[j].textContent)
+          }
+        }
+        function later() {
+          window.requestAnimationFrame ? requestAnimationFrame(reveal) : reveal()
+        }
+        if (document.readyState === 'complete') later()
+        else window.addEventListener('load', later)
+      })()
+    </script>
+  </body>
+</html>

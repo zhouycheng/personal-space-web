@@ -1,5 +1,227 @@
 ---
-import JustinAppShell from "../presentation/ui/app/JustinAppShell.astro";
+import GoodBread from '../reference/layouts/GoodBread.astro'
+import Lightbox from '../reference/components/Lightbox.astro'
+import Bird from '../reference/components/Bird.astro'
+import Dance from '../reference/components/Dance.astro'
+import { PHOTOS, photoUrl, srcset, label } from '../reference/photos'
+import { pileLayout, COLUMN_QUERIES } from '../reference/scripts/pile-layout'
+import { PORTRAIT, FRAME } from '../reference/portrait'
+import { projects } from '../reference/projects'
+import '../reference/styles/home.css'
+
+const firstName = 'Rayce'
+const intro = [
+  "Maybe it's all mapped out already.",
+  "I think I'll have a cup of coffee and go to bed a little later anyway.",
+]
+
+// Use the same viewport breakpoints and placement in the static and interactive piles.
+const pct = (v: number) => `${(v * 100).toFixed(3)}%`
+const pileCSS = COLUMN_QUERIES.map(([c, mq]) => {
+  const L = pileLayout(PHOTOS, c as number)
+  const rules = L.items
+    .map(
+      (q, i) =>
+        `.pile:not(.live) .print[data-i="${i}"]{left:${pct(q.x)};margin-top:${pct(q.y)};width:${pct(q.pw)}}`
+    )
+    .join('')
+  return `@media ${mq}{.pile:not(.live)::before{padding-top:calc(${pct(L.h)} + 24px)}${rules}}`
+}).join('')
+const firstLayout = pileLayout(PHOTOS, 2)
+// Estimate the print width until the interactive pile can measure it.
+const PRINT_SIZES = '(max-width: 565.98px) 48vw, (max-width: 934.98px) 32vw, 270px'
 ---
 
-<JustinAppShell initialPage="home" />
+<GoodBread title={`${firstName} Zhou`} description={intro.join(' ')}>
+  <noscript slot="head">
+    <style>
+      /* dragging and the lightbox need JavaScript; without it, each print is a plain link */
+      .photos-hint {
+        display: none;
+      }
+    </style>
+  </noscript>
+
+  <div class="page" id="page">
+    <svg id="line" aria-hidden="true" focusable="false"></svg>
+    <div id="tip" aria-hidden="true"><span></span></div>
+
+    <header class="hello" id="hello">
+      <div
+        class="hello-portrait"
+        id="a-portrait"
+        role="img"
+        aria-label={`A line portrait of ${firstName}`}
+      >
+        <!-- the line draws this in; without it, here's the finished drawing -->
+        <noscript data-unless-line>
+          <svg
+            class="portrait-still"
+            viewBox={`${FRAME.x} ${FRAME.y} ${FRAME.width} ${FRAME.height}`}
+            aria-hidden="true"
+          >
+            {PORTRAIT.map((d) => <path d={d} />)}
+          </svg>
+        </noscript>
+      </div>
+
+      <div class="hello-copy">
+        <div class="hello-text">
+          <h1 class="lead" id="a-lead"><Bird />Hi, I'm <span class="hello-name">{firstName}</span><span class="full-stop">.</span></h1>
+          <p>{intro[0]}</p>
+          <p class="aside">{intro[1]}</p>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <Dance />
+
+      <section class="things" id="things" aria-labelledby="things-title">
+        <h2 class="section-title" id="things-title">Some things I made</h2>
+        <ul class="rows" id="a-rows">
+          {
+            projects.slice(0, 3).map((p, i) => (
+              <li>
+                <a href={p.url} target="_blank" rel="noopener">
+                  <span class="r-name">
+                    {i === 0 ? <span id="a-circle">{p.name}</span> : p.name}
+                  </span>
+                  <span class="r-desc">{p.desc}</span>
+                  <span class="r-arrow" aria-hidden="true">
+                    &#8599;
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="tally" id="a-tally" data-count={projects.length} aria-hidden="true"></div>
+        <p class="tally-note">
+          I’m counting this site, too.
+          <a href="/projects/" data-theme-link>See them&nbsp;all&nbsp;&rarr;</a>
+        </p>
+      </section>
+
+      <section class="photos" id="photos" aria-labelledby="photos-title">
+        <div class="photos-head">
+          <h2 class="section-title" id="photos-title">From my camera roll</h2>
+          <p class="photos-hint">
+            <span class="fine">Drag them around, or click one for a closer look.</span
+            ><span class="coarse">Tap one for a closer look, then swipe.</span>
+          </p>
+        </div>
+        <style is:inline set:html={pileCSS}></style>
+        <div class="pile" id="a-pile">
+          {
+            PHOTOS.map((p, i) => (
+              <a
+                class="print"
+                href={photoUrl(p)}
+                data-i={i}
+                aria-label={label(p)}
+                style={`--ar:${p.w} / ${p.h};--r:${firstLayout.items[i].r.toFixed(2)}deg;z-index:${i + 1}`}
+                draggable="false"
+              >
+                <img
+                  data-src={photoUrl(p, 'sm')}
+                  data-srcset={srcset(p)}
+                  data-sizes={PRINT_SIZES}
+                  width={p.w}
+                  height={p.h}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  fetchpriority="low"
+                  draggable="false"
+                />
+                <noscript>
+                  <img
+                    src={photoUrl(p, 'sm')}
+                    srcset={srcset(p)}
+                    sizes={PRINT_SIZES}
+                    width={p.w}
+                    height={p.h}
+                    alt=""
+                    loading="lazy"
+                  />
+                </noscript>
+              </a>
+            ))
+          }
+        </div>
+      </section>
+
+      <section class="hi" id="hi" aria-labelledby="hi-title">
+        <div class="hi-chat" id="a-me">
+          <img
+            class="hi-me"
+            data-src="/img/rayce-portrait-336.webp"
+            data-srcset="/img/rayce-portrait-224.webp 224w, /img/rayce-portrait-336.webp 336w"
+            data-sizes="80px"
+            width="336"
+            height="336"
+            alt="Illustrated portrait of Rayce in a blue jacket"
+            loading="lazy"
+            decoding="async"
+            fetchpriority="low"
+          />
+          <noscript>
+            <img
+              class="hi-me"
+              src="/img/rayce-portrait-336.webp"
+              srcset="/img/rayce-portrait-224.webp 224w, /img/rayce-portrait-336.webp 336w"
+              sizes="80px"
+              width="336"
+              height="336"
+              alt="Illustrated portrait of Rayce in a blue jacket"
+              loading="lazy"
+            />
+          </noscript>
+          <div class="hi-bubble">
+            <span class="hi-shape" aria-hidden="true">
+              <svg width="26" height="23" viewBox="0 0 26 23" fill="currentColor">
+                <path d="M24 0C18 12 12 16 1 19Q-1 20 2 21C11 23 20 21 26 17Z" />
+              </svg>
+            </span>
+            <h2 class="section-title" id="hi-title">Say hi!</h2>
+            <p id="hi-status" role="status"></p>
+          </div>
+        </div>
+        <div class="hi-links" id="a-links">
+          <a class="btn" href="https://space.bilibili.com/1869332567" target="_blank" rel="noopener"
+            >BILIBILI</a
+          >
+          <a class="btn" href="https://github.com/zhouycheng" target="_blank" rel="noopener"
+            >GitHub</a
+          >
+        </div>
+        <div class="hi-end" id="a-end"></div>
+      </section>
+    </main>
+  </div>
+
+  <Lightbox slot="after" caption />
+</GoodBread>
+
+<script>
+  import '../reference/scripts/bird'
+  import { startPhotos } from '../reference/scripts/photos'
+  import { startLine } from '../reference/scripts/line'
+  import '../reference/scripts/presence'
+
+  window.addEventListener('pageshow', () => {
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+    if (!location.hash || navigation?.type !== 'navigate') return
+    const target = document.querySelector('#page :target')
+    if (!target) return
+
+    // WebKit can scroll to a fragment before the home styles finish applying.
+    requestAnimationFrame(() => {
+      const top = target.getBoundingClientRect().top
+      if (top < -1 || top >= window.innerHeight) target.scrollIntoView()
+    })
+  }, { once: true })
+
+  startLine(startPhotos())
+</script>
