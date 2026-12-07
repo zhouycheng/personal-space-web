@@ -9,7 +9,6 @@ services:
     environment:
       - HOST=0.0.0.0
       - PORT=4321
-      - JUSTIN_OS_DESKTOP_DIR=/app/dist/client/os-desktop
     env_file:
       - path: .env
         required: false
