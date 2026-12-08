@@ -20,8 +20,8 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
    same queries, so the two always pick the same count (measuring the pile instead would
    disagree whenever a scrollbar takes up width). */
 export const COLUMN_QUERIES: [columns: number, query: string][] = [
-  [2, '(max-width: 565.98px)'],
-  [3, '(min-width: 566px) and (max-width: 934.98px)'],
+  [2, '(max-width: 819px)'],
+  [3, '(min-width: 819.01px) and (max-width: 934.98px)'],
   [4, '(min-width: 935px)'],
 ]
 export const columnsNow = () => {
@@ -45,6 +45,22 @@ export function pileLayout(
   const n = photos.length
   const cell = 1 / c
   const R = rand(7 + n)
+  if (c === 2) {
+    // Stagger the two stacks independently so tall prints leave room for their neighbours.
+    const next = [0.02, 0.075]
+    const gap = 0.07
+    const items = photos.map((p, i) => {
+      const col = i % 2
+      const pw = Math.min(0.41 + R() * 0.02, 0.46 * p.w / p.h)
+      const y = next[col]
+      next[col] += pw * p.h / p.w + gap
+      const center = col ? 0.74 : i === n - 1 ? 0.34 : 0.26
+      const x = center - pw / 2 + (R() - 0.5) * 0.035
+      const r = (i % 4 === 0 || i % 4 === 3 ? -1 : 1) * (1.5 + R() * 2)
+      return { x, y, pw, r }
+    })
+    return { items, h: Math.max(...next) - gap }
+  }
   const items: PileItem[] = []
   let y = 0,
     maxB = 0

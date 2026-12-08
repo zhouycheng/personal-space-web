@@ -24,4 +24,10 @@ export const projects = [
     desc: 'It’s been a terminal, an island, and a desk.',
     createdAt: '2026-05-27T05:42:59Z',
   },
-]
+] as const
+
+// Pick any project by name. Keep its existing position when it's already on the homepage.
+export const featuredProject = 'PhrasePerch' satisfies (typeof projects)[number]['name']
+export const homeProjects = projects.slice(0, 3)
+const featured = projects.find(project => project.name === featuredProject)
+if (featured && !homeProjects.includes(featured)) homeProjects[homeProjects.length - 1] = featured

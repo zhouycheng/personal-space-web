@@ -1,6 +1,8 @@
 ---
 import GoodBread from '../reference/layouts/GoodBread.astro'
 import BackLink from '../reference/components/BackLink.astro'
+import Letters from '../reference/components/Letters.astro'
+import ProjectName from '../reference/components/ProjectName.astro'
 import { projects } from '../reference/projects'
 import { SCRIBBLE } from '../reference/scribble'
 
@@ -14,7 +16,7 @@ const date = new Intl.DateTimeFormat('en-CA', {
   <main>
     <BackLink href="/#things">Home</BackLink>
     <h1 class="section-title">
-      Projects
+      <Letters text="Projects" />
       <svg viewBox="0 -8 307 40" preserveAspectRatio="none" aria-hidden="true">
         <path d={SCRIBBLE} vector-effect="non-scaling-stroke" />
       </svg>
@@ -28,7 +30,7 @@ const date = new Intl.DateTimeFormat('en-CA', {
       </thead>
       <tbody>
         {byDate.map(project => (
-          <tr>
+          <tr data-reveal>
             <td>
               <time datetime={project.createdAt} title="仓库创建日期">
                 {date.format(new Date(project.createdAt))}
@@ -36,7 +38,7 @@ const date = new Intl.DateTimeFormat('en-CA', {
             </td>
             <td>
               <a href={project.url} target="_blank" rel="noopener">
-                {project.name} <span aria-hidden="true">↗</span>
+                <ProjectName name={project.name} /> <span aria-hidden="true">↗</span>
               </a>
               <p>{project.desc}</p>
             </td>

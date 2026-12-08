@@ -83,9 +83,10 @@ export function createSticker(pile: HTMLElement, place: (st: Sticker) => void) {
     if (!keep) stop()
     if (!keep || !sticker.moved) {
       // On narrow screens the line loops just inside the left margin.
-      const inset = window.matchMedia('(max-width: 819px)').matches ? 32 : 12
+      const mobile = window.matchMedia('(max-width: 819px)').matches
+      const inset = mobile ? 32 : 12
       sticker.fx = Math.max(-width * 0.25, inset - pile.offsetLeft) / w
-      sticker.fy = (h - width * 0.45) / h
+      sticker.fy = (h - width * (mobile ? 0.1 : 0.45)) / h
       sticker.moved = false
     }
     place(sticker)

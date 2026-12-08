@@ -2,11 +2,13 @@
 import GoodBread from '../reference/layouts/GoodBread.astro'
 import Lightbox from '../reference/components/Lightbox.astro'
 import Bird from '../reference/components/Bird.astro'
+import Letters from '../reference/components/Letters.astro'
 import Dance from '../reference/components/Dance.astro'
 import { PHOTOS, photoUrl, srcset, label } from '../reference/photos'
 import { pileLayout, COLUMN_QUERIES } from '../reference/scripts/pile-layout'
 import { PORTRAIT, FRAME } from '../reference/portrait'
-import { projects } from '../reference/projects'
+import ProjectName from '../reference/components/ProjectName.astro'
+import { homeProjects, projects } from '../reference/projects'
 import '../reference/styles/home.css'
 
 const firstName = 'Rayce'
@@ -22,14 +24,13 @@ const pileCSS = COLUMN_QUERIES.map(([c, mq]) => {
   const rules = L.items
     .map(
       (q, i) =>
-        `.pile:not(.live) .print[data-i="${i}"]{left:${pct(q.x)};margin-top:${pct(q.y)};width:${pct(q.pw)}}`
+        `.pile:not(.live) .print[data-i="${i}"]{left:${pct(q.x)};margin-top:${pct(q.y)};width:${pct(q.pw)};--r:${q.r.toFixed(2)}deg}`
     )
     .join('')
   return `@media ${mq}{.pile:not(.live)::before{padding-top:calc(${pct(L.h)} + 24px)}${rules}}`
 }).join('')
-const firstLayout = pileLayout(PHOTOS, 2)
 // Estimate the print width until the interactive pile can measure it.
-const PRINT_SIZES = '(max-width: 565.98px) 48vw, (max-width: 934.98px) 32vw, 270px'
+const PRINT_SIZES = '(max-width: 520px) 40vw, (max-width: 819px) 207px, (max-width: 934.98px) 32vw, 270px'
 ---
 
 <GoodBread title={`${firstName} Zhou`} description={intro.join(' ')}>
@@ -67,9 +68,9 @@ const PRINT_SIZES = '(max-width: 565.98px) 48vw, (max-width: 934.98px) 32vw, 270
 
       <div class="hello-copy">
         <div class="hello-text">
-          <h1 class="lead" id="a-lead"><Bird />Hi, I'm <span class="hello-name">{firstName}</span><span class="full-stop">.</span></h1>
-          <p>{intro[0]}</p>
-          <p class="aside">{intro[1]}</p>
+          <h1 class="lead" id="a-lead"><Bird /><Letters text="Hi, I'm " /><span class="hello-name"><Letters text={firstName} offset={8} /></span><span class="full-stop"><Letters text="." offset={8 + firstName.length} /></span></h1>
+          <p data-reveal>{intro[0]}</p>
+          <p data-reveal class="aside">{intro[1]}</p>
         </div>
       </div>
     </header>
@@ -78,15 +79,13 @@ const PRINT_SIZES = '(max-width: 565.98px) 48vw, (max-width: 934.98px) 32vw, 270
       <Dance />
 
       <section class="things" id="things" aria-labelledby="things-title">
-        <h2 class="section-title" id="things-title">Some things I made</h2>
+        <h2 class="section-title" id="things-title"><Letters text="Some things I made" /></h2>
         <ul class="rows" id="a-rows">
           {
-            projects.slice(0, 3).map((p, i) => (
-              <li>
+            homeProjects.map(p => (
+              <li data-reveal>
                 <a href={p.url} target="_blank" rel="noopener">
-                  <span class="r-name">
-                    {i === 0 ? <span id="a-circle">{p.name}</span> : p.name}
-                  </span>
+                  <span class="r-name"><ProjectName name={p.name} /></span>
                   <span class="r-desc">{p.desc}</span>
                   <span class="r-arrow" aria-hidden="true">
                     &#8599;
@@ -97,7 +96,7 @@ const PRINT_SIZES = '(max-width: 565.98px) 48vw, (max-width: 934.98px) 32vw, 270
           }
         </ul>
         <div class="tally" id="a-tally" data-count={projects.length} aria-hidden="true"></div>
-        <p class="tally-note">
+        <p class="tally-note" data-reveal>
           I’m counting this site, too.
           <a href="/projects/" data-theme-link>See them&nbsp;all&nbsp;&rarr;</a>
         </p>
@@ -105,8 +104,8 @@ const PRINT_SIZES = '(max-width: 565.98px) 48vw, (max-width: 934.98px) 32vw, 270
 
       <section class="photos" id="photos" aria-labelledby="photos-title">
         <div class="photos-head">
-          <h2 class="section-title" id="photos-title">From my camera roll</h2>
-          <p class="photos-hint">
+          <h2 class="section-title" id="photos-title"><Letters text="From my camera roll" /></h2>
+          <p class="photos-hint" data-reveal>
             <span class="fine">Drag them around, or click one for a closer look.</span
             ><span class="coarse">Tap one for a closer look, then swipe.</span>
           </p>
@@ -120,7 +119,7 @@ const PRINT_SIZES = '(max-width: 565.98px) 48vw, (max-width: 934.98px) 32vw, 270
                 href={photoUrl(p)}
                 data-i={i}
                 aria-label={label(p)}
-                style={`--ar:${p.w} / ${p.h};--r:${firstLayout.items[i].r.toFixed(2)}deg;z-index:${i + 1}`}
+                style={`--ar:${p.w} / ${p.h};z-index:${i + 1}`}
                 draggable="false"
               >
                 <img
@@ -184,7 +183,7 @@ const PRINT_SIZES = '(max-width: 565.98px) 48vw, (max-width: 934.98px) 32vw, 270
                 <path d="M24 0C18 12 12 16 1 19Q-1 20 2 21C11 23 20 21 26 17Z" />
               </svg>
             </span>
-            <h2 class="section-title" id="hi-title">Say hi!</h2>
+            <h2 class="section-title" id="hi-title"><Letters text="Say hi!" /></h2>
             <p id="hi-status" role="status"></p>
           </div>
         </div>
@@ -210,16 +209,16 @@ const PRINT_SIZES = '(max-width: 565.98px) 48vw, (max-width: 934.98px) 32vw, 270
   import { startLine } from '../reference/scripts/line'
   import '../reference/scripts/presence'
 
-  window.addEventListener('pageshow', () => {
+  window.addEventListener('pageshow', event => {
     const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
-    if (!location.hash || navigation?.type !== 'navigate') return
+    if (!location.hash || event.persisted || (navigation && navigation.type !== 'navigate')) return
     const target = document.querySelector('#page :target')
     if (!target) return
 
     // WebKit can scroll to a fragment before the home styles finish applying.
     requestAnimationFrame(() => {
       const top = target.getBoundingClientRect().top
-      if (top < -1 || top >= window.innerHeight) target.scrollIntoView()
+      if (Math.abs(top) > 1) target.scrollIntoView({ behavior: 'instant' })
     })
   }, { once: true })
 

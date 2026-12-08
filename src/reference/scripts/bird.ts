@@ -30,17 +30,21 @@ function fits(ledge: Perch['ledge']) {
   return ledge !== ledges[0] || ledge.left - 84 >= localX(0)
 }
 
-function pickPerch(previous?: Perch): Perch {
-  const options = ledges.filter(ledge => ledge !== previous?.ledge && fits(ledge))
+function pickPerch(previous: Perch, visitDot: boolean): Perch {
+  const options = ledges.filter(ledge => fits(ledge) && (visitDot ? ledge !== previous.ledge : ledge.letter !== previous.ledge.letter))
   const ledge = options[Math.floor(Math.random() * options.length)]
   return { ledge, x: between(ledge.left, ledge.right) }
 }
 
-let perch = reduced.matches ? home : pickPerch()
+let perch = home
 let facing = 1
 let carrying = false
 let timer: number
+let inView = false, nextFlight = 0
 const players: Animation[] = []
+let entering = !reduced.matches && !scrollY && !location.hash &&
+  (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type !== 'back_forward'
+origin.classList.toggle('incoming', entering)
 
 function position({ ledge, x }: Perch): Point {
   return ledge.letter === 'H' ? { x, y: -71.7 } : { x: localX(name.getBoundingClientRect().left) + x, y: -71 }
@@ -61,44 +65,73 @@ function play(part: Element, frames: Keyframe[], duration: number) {
   return animation
 }
 
-function rest() {
+function rest(reset = false) {
   window.clearTimeout(timer)
   for (const player of players) {
     player.onfinish = null
     player.cancel()
   }
   players.length = 0
-  const moving = !reduced.matches && typeof bird.animate === 'function'
-  if (!moving) {
+  if (reset || reduced.matches) {
+    carrying = false
+    nextFlight = 0
+  }
+  if (reduced.matches) {
     perch = home
     facing = 1
-    carrying = false
   }
   place()
-  if (moving && !document.hidden) timer = window.setTimeout(act, between(12_000, 28_000))
+  const awake = inView && !document.hidden && !reduced.matches && typeof bird.animate === 'function'
+  origin.classList.toggle('awake', awake)
+  if (entering) {
+    entering = false
+    if (awake && scrollY === 0) {
+      timer = window.setTimeout(() => fly(false, true), 720)
+      return
+    }
+  }
+  origin.classList.remove('incoming')
+  if (!awake) return
+  if (!nextFlight) nextFlight = Date.now() + between(8000, 14000)
+  const wait = carrying ? 550 : Math.min(between(2000, 4000), nextFlight - Date.now())
+  timer = window.setTimeout(act, Math.ceil(wait))
 }
 
 function act() {
   const roll = Math.random()
-  if (!carrying && roll < 0.25) {
-    play(bird.querySelector('.bird-eye')!, [1, 0.08, 1].map(y => ({ transform: `scaleY(${y})` })), 180).onfinish = rest
-  } else if (!carrying && roll < 0.5) {
+  if (carrying || Date.now() >= nextFlight) {
+    fly(carrying || roll > 0.76)
+    return
+  }
+  if (roll < 0.34) {
+    play(bird.querySelector('.bird-eye')!, [1, 0.08, 1].map(y => ({ transform: `scaleY(${y})` })), 180)
+  } else if (roll < 0.68) {
     const upright = `scaleX(${facing})`
     const tilt = `${upright} rotate(${between(-11, -6)}deg)`
-    play(profile, [upright, tilt, tilt, upright].map(transform => ({ transform, easing: 'ease-in-out' })), 760).onfinish = rest
+    play(profile, [upright, tilt, tilt, upright].map(transform => ({ transform, easing: 'ease-in-out' })), 650)
   } else {
-    fly(carrying || roll >= 0.89)
+    play(bird.querySelector('.bird-wing')!, [0, 22, 4, 16, 0].map(angle => ({
+      transform: `rotate(${angle}deg)`, easing: 'ease-in-out',
+    })), 580)
   }
+  players[0].onfinish = () => rest()
 }
 
-function fly(visitDot: boolean) {
-  const landing = pickPerch(perch)
-  const from = position(perch), to = position(landing)
+function fly(visitDot: boolean, entrance = false) {
+  const landing = entrance ? home : pickPerch(perch, visitDot)
+  const to = position(landing)
+  const from = entrance ? { x: to.x + 175, y: to.y - 25 } : position(perch)
+  origin.classList.remove('incoming', 'awake')
+  if (entrance) {
+    facing = -1
+    profile.setAttribute('transform', 'scale(-1 1)')
+    play(origin, [{ opacity: 0 }, { opacity: 1 }], 240)
+  }
   const dot = stop.getBoundingClientRect()
   // At a 90° dive the dot in the beak is (67, 75) from the bird's origin.
   const peck = { x: localX(dot.left + dot.width / 2) + 0.5 - 67, y: -7.65 - 75 }
   const route = visitDot ? [from, peck, to] : [from, to]
-  let nextStart = 180
+  let nextStart = entrance ? 0 : 180
   const flights = route.slice(1).map((target, i) => {
     const source = route[i], distance = Math.abs(target.x - source.x)
     const airTime = Math.min(1450, 380 + distance * 2.1)
@@ -117,8 +150,10 @@ function fly(visitDot: boolean) {
     offset: ms / duration, transform: `translate(${x}px, ${y}px) rotate(${pitch}deg) scaleY(${height})`,
   })
 
-  pose(0, from.x, from.y)
-  pose(first.start - 65, from.x, from.y, 0, 0.92)
+  if (!entrance) {
+    pose(0, from.x, from.y)
+    pose(first.start - 65, from.x, from.y, 0, 0.92)
+  }
   let direction = facing
   for (const { source, target, start, end, airTime, lift } of flights) {
     const heading = target.x < source.x ? -1 : 1
@@ -172,14 +207,24 @@ function fly(visitDot: boolean) {
     perch = landing
     facing = direction
     if (visitDot) carrying = !carrying
+    nextFlight = 0
     rest()
   }
 }
 
-place()
 document.fonts.ready.then(() => {
-  reduced.addEventListener('change', rest)
-  document.addEventListener('visibilitychange', rest)
-  if ('ResizeObserver' in window) new ResizeObserver(place).observe(title)
-  rest()
+  const reset = () => rest(true)
+  reduced.addEventListener('change', reset)
+  document.addEventListener('visibilitychange', reset)
+  // Mobile browsers can emit a viewport resize during the very first paint.
+  let width = title.offsetWidth
+  new ResizeObserver(() => {
+    if (title.offsetWidth === width) return
+    width = title.offsetWidth
+    reset()
+  }).observe(title)
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting
+    reset()
+  }).observe(title)
 })

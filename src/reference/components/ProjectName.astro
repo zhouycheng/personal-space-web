@@ -1,0 +1,55 @@
+---
+import { featuredProject } from '../projects'
+
+interface Props { name: string }
+const { name } = Astro.props
+---
+
+{name === featuredProject ? (
+  <mark class="project-mark">{name}<svg viewBox="0 0 180 44" preserveAspectRatio="none" aria-hidden="true">
+    <path pathLength="1" vector-effect="non-scaling-stroke"
+      d="M9 11
+         C29 4 49 1 93 3 C135 5 172 7 173 21
+         C174 35 143 42 94 42 C44 42 5 38 5 21
+         C5 7 43 8 84 7 C129 6 174 -1 178 18
+         C182 35 139 36 92 37 C50 39 24 38 10 35
+         C-2 32 -1 15 9 11" />
+  </svg></mark>
+) : name}
+
+<style>
+  .project-mark {
+    display: inline-block;
+    position: relative;
+    color: inherit;
+    background: none;
+    white-space: nowrap;
+  }
+  :global(td) .project-mark { margin-inline-end: .7em; }
+  svg {
+    position: absolute;
+    top: 50%;
+    left: -.78em;
+    translate: 0 -50%;
+    width: calc(100% + 1.56em);
+    height: 1.85em;
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    overflow: visible;
+    pointer-events: none;
+  }
+  /* On the homepage this is only a measuring guide and a no-script fallback. */
+  :global([data-line] #a-rows) svg { visibility: hidden; }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(tr.appearing) svg path {
+      stroke-dasharray: 1;
+      animation: circle 760ms ease-in-out 180ms backwards;
+    }
+  }
+  @keyframes circle {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+</style>
