@@ -215,6 +215,7 @@ export function createLightbox(
       closing = false
       releaseFocus(item.el)
     }
+    if (reduce.matches) return done()
     fig.addEventListener('transitionend', done)
     setTimeout(() => done(), 600)
   }

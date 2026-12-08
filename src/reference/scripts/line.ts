@@ -6,7 +6,6 @@ import { Pen, add, bez, clamp, compileLine, len, mul, parse, sub, unit, type Ite
 type Box = { x: number; y: number; w: number; h: number }
 type Rect = Box & { r: number; b: number; cx: number; cy: number }
 type Asset = { segs: Seg[]; pts: Pt[]; x: number; y: number; w: number; h: number }
-type Via = (p: Pt) => Pt[]
 type Stroke = { el: SVGPathElement; a: number; b: number; len: number; shown: number }
 
 export function startLine(layoutPhotos?: () => void) {
@@ -34,6 +33,9 @@ export function startLine(layoutPhotos?: () => void) {
     div1: 'M1061.37 7.78781C947.082 11.5522 832.631 11.3895 718.296 12.6913C671.333 13.226 624.441 14.0509 577.534 16.6896C533.479 19.1679 489.473 23.8219 445.349 24.837C415.852 25.5155 386.282 23.8563 356.77 23.8563C263.614 23.8563 170.052 24.2007 76.9757 20.0843C50.8352 18.9282 24.4786 14.6061 0 4.8457',
     div2: 'M0 77.1685C67.5213 48.4987 138.687 30.944 211.644 22.9084C280.655 15.3074 349.533 15.6425 418.113 27.196C467.048 35.4397 514.639 55.7306 564.852 55.7306C608.623 55.7306 651.048 40.622 692.962 30.1529C729.22 21.0966 764.7 14.1574 802 11.3763C832.763 9.08256 863.945 8.26219 894.774 9.74994C924.022 11.1613 952.944 15.9723 982.078 18.6208C1073.14 26.8995 1165.04 30.4829 1256.41 33.997C1334.16 36.9873 1410.56 32.7665 1487.35 20.395C1504.12 17.6921 1520.55 15.1374 1537.47 13.7418C1548.68 12.817 1559.92 12.0103 1571.1 10.7849C1574.47 10.4154 1573.54 10.5871 1575.47 9.3064',
   }
+
+  const projectMark = $<SVGSVGElement>('#a-rows .project-mark svg')
+  if (projectMark) RAW.project = projectMark.querySelector('path')!.getAttribute('d')!
 
   const polyline = (segs: Seg[], per = 24) => {
     const pts: Pt[] = [segs[0][0]]
@@ -167,8 +169,6 @@ export function startLine(layoutPhotos?: () => void) {
     pen.weight(Math.round(heavy * 20) / 20)
     for (const part of parts) pen.lift(part)
     pen.intro = pen.segs.length
-    // The line leaving the cuff belongs to the scroll, not the initial drawing.
-    pen.mark([[pen.p, place([1419, 1978]), place([1496, 2032]), place([1490, 2141])]])
   }
 
   /* One mark per project, in groups of five. */
@@ -232,9 +232,11 @@ export function startLine(layoutPhotos?: () => void) {
   }
 
   /* Leaving the shoulder, the pen eases back to its normal weight */
-  function leavePortrait(pen: Pen, pts: Pt[]) {
+  function leavePortrait(pen: Pen, end: Pt, reach: number) {
     const from = pen.segs.length
-    pen.go(pts)
+    const dy = end[1] - pen.p[1]
+    // Keep the sleeve's tangent until the line is clear of the silhouette.
+    pen.mark([[pen.p, add(pen.p, mul(pen.t, dy * 0.66)), [pen.p[0] + reach, end[1] - dy * 0.22], end]])
     ramp(pen, from, heavy, 1, (f) => clamp(f / 0.5, 0, 1))
     pen.weight(1)
   }
@@ -307,11 +309,33 @@ export function startLine(layoutPhotos?: () => void) {
     })
   }
 
-  /* Draw the tallies: the pen runs into the first mark, lifts between the rest */
-  function drawTally(pen: Pen, via: Via) {
+  function drawProjects(pen: Pen) {
+    const rows = rect('#a-rows'), tallyBox = rect('#a-tally')
+    const mark = projectMark && rect(projectMark)
+    const left = mark?.x ?? rows.x
+    const bend = Math.min(68, (left - 4) * 0.7)
+    const rail = left - bend
+    if (mark) {
+      // Leave the outer turn open on the left for the incoming and outgoing strokes.
+      const ring = fit('project', mark, { to: -1 })
+      pen.go([[rail, mark.y - 10]], [Math.max(0, rail - pen.p[0]), 66])
+      pen.stroke(ring)
+      pen.loop = [ring[0], ring[ring.length - 1]]
+      pen.go([[rail, mark.cy + 30]], [0, 1])
+    }
+
+    // Turn below the last row and run straight into the first tally.
     const groups = tally()
     const first = groups[0][0]
-    pen.stroke(first, via(first[0][0]))
+    const x = first[0][0][0]
+    const via: Pt[] = []
+    if (pen.p[1] < rows.b - 52) via.push([rail + 1, rows.b - 24])
+    pen.stroke(first, [
+      ...via,
+      [rail + 22, rows.b + 16],
+      [(rail + x) / 2, rows.b + 28],
+      [x - 35, tallyBox.y - 10],
+    ])
     groups.forEach((marks, g) =>
       marks.forEach((m, i) => {
         if (g || i) pen.lift(m)
@@ -326,11 +350,13 @@ export function startLine(layoutPhotos?: () => void) {
       h = K.h * (w < K.w * 1.3 ? 3.4 : 3)
     /* sit the loop a little low: the drawn circle bulges up (more so on phones), so this centers the buttons in it */
     const box = { x: K.cx - w / 2, y: K.cy - h * (W < 820 ? 0.38 : 0.45), w, h }
-    const wrap = fit('circle', box, { flipX: true, flipY: true, to: 10, rot: 1.5 })
+    // Approach from the same side as the incoming stroke on each layout.
+    const side = W < 820 ? -1 : 1
+    const wrap = fit('circle', box, { flipX: side > 0, flipY: true, to: 10, rot: side * 1.5 })
     pen.stroke(wrap, via(wrap[0][0], box))
     const k = pen.p,
       s = clamp(K.w / 400, 0.6, 1.1)
-    const at = (pts: Pt[]) => pts.map(([x, y]): Pt => [k[0] + x * s, k[1] + y * s])
+    const at = (pts: Pt[]) => pts.map(([x, y]): Pt => [k[0] + side * x * s, k[1] + y * s])
     pen.go(
       at([
         [54, -4],
@@ -340,7 +366,7 @@ export function startLine(layoutPhotos?: () => void) {
         [52, 32],
         [-2, 3],
       ])
-    ) // right loop
+    )
     pen.go(
       at([
         [-58, 0],
@@ -350,7 +376,7 @@ export function startLine(layoutPhotos?: () => void) {
         [-46, 30],
         [3, 4],
       ])
-    ) // left loop
+    )
     pen.go(
       at([
         [18, 36],
@@ -375,13 +401,10 @@ export function startLine(layoutPhotos?: () => void) {
       copy = rect('.dance-copy')
     const danceTop = Math.min(art.y, copy.y)
     const g1 = Math.max(pen.p[1] + 60, hello.b + (danceTop - hello.b) * 0.4)
-    const A1: Pt = [xl + 40, g1 + 30],
+    const A1: Pt = [xl + 72, g1 + 34],
       B1: Pt = [xr - 76, g1 - 16]
-    leavePortrait(pen, [
-      [pen.p[0] + 4, pen.p[1] + 40],
-      [Math.max(xl, pen.p[0] - P.w * 0.35), (pen.p[1] + g1) / 2 + 20],
-    ])
-    pen.go([[xl - 6, g1 - 4], A1, ...along('div2', A1, B1, { amp: 0.8 }), B1])
+    leavePortrait(pen, [xl + 48, g1 - 22], P.w * 0.33)
+    pen.go([[xl, g1 + 4], A1, ...along('div2', A1, B1, { amp: 0.52 }), B1], [1, 0])
 
     /* down the right side and under the dance heading */
     const phr = rect('#a-phrase'),
@@ -392,93 +415,40 @@ export function startLine(layoutPhotos?: () => void) {
       { from: 1 }
     )
     const rx = Math.min(xr + 6, copy.r + 110)
-    pen.stroke(under, [
-      [rx, g1 + 52],
-      [rx + 8, (g1 + pb) / 2],
-      [rx - 20, pb - 60],
-      [phr.r + 58, pb - 14],
-    ])
+    pen.stroke(under, [[rx, (g1 + pb) / 2]])
 
     /* Turn the underline into the ground under the dancer and the bird. */
     const ground = rect('#a-ground')
     const gx = (art.r + copy.x) / 2
-    const bend = Math.min(82, gx - ground.r)
     pen.stroke(fit('ground', ground), [
-      [gx + 4, pb + 54],
-      [gx - 4, ground.y - bend],
-      [gx - bend * 0.23, ground.y - bend * 0.24],
+      [gx, pb + (ground.y - pb) * 0.43],
+      [gx - 6, ground.y - 40],
     ])
 
-    /* circle the first project */
-    const name = rect('#a-circle'),
-      rows = rect('#a-rows')
-    const cw = name.w * 1.62 + 30,
-      chh = name.h * 2.9
-    const circle = fit(
-      'circle',
-      { x: name.cx - cw / 2 + 6, y: name.cy - chh / 2 + 1, w: cw, h: chh },
-      { rot: -1.5 }
-    )
-    const lx = Math.max(xl - 14, 18)
-    const turn = Math.min(112, ground.x - lx)
-    const cs = circle[0][0]
-    pen.stroke(circle, [
-      [lx + turn * 0.25, ground.b + turn * 0.27],
-      [lx, ground.b + turn],
-      [lx + 12, rect('#things-title').cy],
-      [cs[0] - 150, name.y - chh * 0.5 - 6],
-      [cs[0] - 40, cs[1] - 6],
-    ])
-    const ce = pen.p
-    pen.go([
-      [ce[0] - 50, ce[1] - 14],
-      [Math.max(14, name.x - cw * 0.35), name.y - 8],
-    ])
-
-    /* down the left of the list and into the tally marks */
+    const rows = rect('#a-rows')
+    const lx = Math.max(12, Math.min(xl, rows.x - 25))
+    pen.go([[lx, ground.b + Math.min(106, ground.x - lx)], [lx, rect('#things-title').cy]], [0, 1])
+    drawProjects(pen)
     const T = rect('#a-tally')
-    drawTally(pen, (first) => [
-      [Math.max(16, rows.x - 50), name.b + 30],
-      [Math.max(14, rows.x - 54), rows.cy + 20],
-      [Math.max(18, rows.x - 30), rows.b + 24],
-      [first[0] - 34, T.y - 18],
-    ])
 
     /* out of the last tally, down the right and around the pile of prints */
     const pile = rect('#a-pile'),
       head = rect('.photos-head'),
       note = rect('.tally-note')
-    const bw = Math.min(pile.w * 1.14, W - 24),
-      bh = pile.h * 1.22
-    const b1 = { x: pile.cx - bw / 2, y: pile.cy - bh / 2, w: bw, h: bh }
-    const wrap1 = fit('circle', b1, { rot: -2.5 })
-    const rx2 = Math.min(xr + 10, W - 16)
-    pen.stroke(wrap1, [
-      [pen.p[0] + 60, pen.p[1] - 10],
-      [rx2, note.y],
-      [rx2 - 6, (note.b + head.y) / 2],
-      [rx2 + 4, head.cy],
-      [rx2 - 40, b1.y - 4],
-    ])
-    const b2 = { x: b1.x + bw * 0.035, y: b1.y + bh * 0.045, w: bw * 0.955, h: bh * 0.94 }
-    pen.stroke(fit('circle', b2, { from: 2, to: 7, rot: 2.5 }))
-
-    /* down to the links, around them, and a bow */
+    const right = Math.min(W - 15, Math.max(xr, pile.r + 38))
     const g4 = (pile.b + rect('#a-me').y) / 2
-    bow(pen, W, (_s, box) => {
-      const A4: Pt = [Math.min(xr - 40, pen.p[0] + 20), g4 - 4],
-        B4: Pt = [Math.max(xl + 60, box.x - 150), g4 + 24]
-      return [
-        [Math.min(W - 30, pen.p[0] + 100), Math.max(pen.p[1] + 26, pile.b - 30)],
-        [Math.min(W - 24, pen.p[0] + 110), (pen.p[1] + g4) / 2 + 10],
-        A4,
-        ...along('div1', A4, B4, { amp: 1.3, n: 6 }),
-        B4,
-        [B4[0] - 40, g4 + 84],
-        [box.x - 36, box.y - 26],
-        [box.x - 8, box.y + box.h * 0.62],
-      ]
-    })
+    // A single sweep leaves the captions and the gaps between prints clear.
+    bow(pen, W, (_s, box) => [
+      [pen.p[0] + 24, T.b + 5],
+      [right - 72, note.cy],
+      [right, head.cy],
+      [right - 6, pile.cy],
+      [pile.r - 22, pile.b - 10],
+      [pile.cx, g4 - 6],
+      [box.x - 56, g4 + 52],
+      [box.x - 64, box.y - 20],
+      [box.x - 12, box.y + box.h * 0.72],
+    ])
   }
 
   /* ---------- the route, phones: a meander that crosses between sections ---------- */
@@ -486,80 +456,48 @@ export function startLine(layoutPhotos?: () => void) {
     const e = 10
     const X = (s: number, d = 0) => (s > 0 ? W - e - d : e + d)
 
-    /* crossings between sections, alternating sides */
-    let side = 1,
-      prevY = pen.p[1]
-    const cross = (gy: number, i: number) => {
-      const A: Pt = [X(side, 22), gy - 12],
-        B: Pt = [X(-side, 22), gy + 12]
-      const run = Math.max(40, gy - prevY)
-      pen.go([
-        [X(side, i % 2 ? 3 : -2), prevY + Math.min(70, run * 0.3)],
-        [X(side, i % 2 ? -3 : 4), prevY + run * 0.62],
-        [X(side, 2), gy - 50],
-        A,
-        ...along(side > 0 ? 'div1' : 'div2', A, B, { amp: 1.2, n: 5 }),
-        B,
-      ])
-      side = -side
-      prevY = gy + 12
+    const cross = (side: number, gy: number) => {
+      const A: Pt = [X(side, 34), gy - 5],
+        B: Pt = [X(-side, 34), gy + 7]
+      pen.go([A, ...along(side > 0 ? 'div1' : 'div2', A, B, { amp: 0.7, n: 5 }), B], [-side, 0])
     }
     const copy = rect('.dance-copy'),
       art = rect('#a-art'),
       ground = rect('#a-ground'),
-      rows = rect('#a-rows')
-    /* leave the shoulder, drift right, then cross under the portrait */
-    leavePortrait(pen, [
-      [pen.p[0] + 6, pen.p[1] + 30],
-      [X(1, 30), pen.p[1] + 70],
-    ])
-    prevY = pen.p[1]
-    cross((P.b + art.y) / 2 + 20, 0)
-    const turn = Math.min(72, ground.x - X(-1))
-    pen.go([[X(-1, 2), prevY + 52], [X(-1, -1), ground.b - turn]], [0, 1])
+      title = rect('#things-title')
+    const seam = (P.b + art.y) / 2 + 6
+    leavePortrait(pen, [P.cx - P.w * 0.05, seam], P.w * 0.25)
+    const turn = Math.min(50, ground.x - X(-1))
+    pen.go([[X(-1, 39), seam + 6], [X(-1), seam + 50], [X(-1), ground.b - turn]], [0, 1])
     pen.stroke(fit('ground', ground, { reverse: true }))
-    pen.go([[X(1, 1), ground.y + turn]], [0, 1])
+    pen.go([[X(1), ground.y + turn], [X(1, 2), copy.cy], [X(1), copy.b + 12]], [0, 1])
+    cross(1, (copy.b + title.y) / 2)
+    pen.go([[X(-1), title.cy]], [0, 1])
+    drawProjects(pen)
 
-    /* down beside the list, then the tally marks */
-    side = 1
     const T = rect('#a-tally')
-    drawTally(pen, (first) => [
-      [X(side, -2), copy.cy],
-      [X(side, 4), copy.b + 44],
-      [X(side, 2), rows.y + 20],
-      [X(side, -2), rows.cy],
-      [X(side, 3), rows.b + 10],
-      [first[0] - 16, T.y - 14],
-    ])
 
     /* under the pile of prints (they sit on top of the line), down to the links */
     const pile = rect('#a-pile'),
       head = rect('.photos-head'),
       note = rect('.tally-note'),
       hi = rect('#a-me')
-    prevY = pen.p[1]
+    const gap = (note.b + head.y) / 2
+    pen.go([[pen.p[0] + 20, T.b + 4], [X(1, 18), note.y + 5], [X(1), gap - 40]], [0, 1])
+    cross(1, gap)
+    const below = (pile.b + hi.y) / 2
     pen.go([
-      [pen.p[0] + 30, pen.p[1] - 6],
-      [X(1, 4), note.y + 4],
-    ])
-    prevY = pen.p[1]
-    cross((note.b + head.y) / 2, 0)
-    pen.go([
-      [X(side, 3), head.b + 20],
-      [X(side, -2), pile.y + pile.h * 0.3],
-      [X(side, 4), pile.y + pile.h * 0.7],
-      [X(side, 2), pile.b + 10],
-    ])
-    prevY = pen.p[1]
-    cross((pile.b + hi.y) / 2, 1)
+      [X(-1, 1), gap + 48],
+      [X(-1, -2), pile.y + pile.h * 0.3],
+      [X(-1, 4), pile.y + pile.h * 0.7],
+      [X(-1), below - 37],
+    ], [0, 1])
+    cross(-1, below)
 
     bow(pen, W, (_s, box) => [
-      [X(side, 2), prevY + 60],
-      [X(side, -2), hi.b + 30],
-      [
-        side > 0 ? Math.min(W - 6, box.x + box.w + 2) : Math.max(6, box.x - 2),
-        box.y + box.h * 0.45,
-      ],
+      [X(1), below + 44],
+      [X(1, 2), hi.b + 26],
+      [Math.min(W - 10, box.x + box.w + 4), box.y + box.h * 0.5],
     ])
   }
 
@@ -584,7 +522,6 @@ export function startLine(layoutPhotos?: () => void) {
   const reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)')
   let drawing: ReturnType<typeof compileLine> | undefined
   let pageTop = 0
-  let scrollHeight = 0
   let heavy = 1.6
 
   function build() {
@@ -595,7 +532,6 @@ export function startLine(layoutPhotos?: () => void) {
     oy = o.top
     // Resize and font events remeasure the document before the next scroll animation.
     pageTop = oy + window.scrollY
-    scrollHeight = document.documentElement.scrollHeight
     // Match the line's CSS box even while the previous SVG extends past the page.
     const W = o.width,
       H = o.height
@@ -614,7 +550,7 @@ export function startLine(layoutPhotos?: () => void) {
       console.error(err)
       return false
     }
-    drawing = compileLine(pen, mobileMQ.matches ? 1.75 : 2)
+    drawing = compileLine(pen, mobileMQ.matches ? 1.75 : 2, innerHeight * 0.28)
     const { runs } = drawing
 
     /* reuse <path> elements between rebuilds */
@@ -628,7 +564,8 @@ export function startLine(layoutPhotos?: () => void) {
     runs.forEach((r, i) => {
       const st = strokes[i]
       Object.assign(st, { a: r.a, b: r.b, len: Math.max(0.1, r.b - r.a), shown: -1 })
-      st.el.setAttribute('class', 'stroke')
+      // Each lifted portrait stroke has its own path. The two eyes follow the first eyebrow.
+      st.el.setAttribute('class', i === 2 || i === 3 ? 'stroke portrait-eye' : 'stroke')
       st.el.style.strokeWidth = `${r.w.toFixed(2)}px`
       st.el.setAttribute('d', r.d)
       st.el.setAttribute('pathLength', st.len.toFixed(2))
@@ -637,21 +574,18 @@ export function startLine(layoutPhotos?: () => void) {
   }
 
   /* ---------- drawing ---------- */
-  let drawn = 0,
-    target = 0,
-    raf = 0,
-    last = 0
+  let drawn = 0, raf = 0, last = 0
+  const restoring = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'back_forward'
+  let opening = !reduceMQ.matches && window.scrollY <= 0 && !location.hash && !restoring
+  const start = performance.now()
 
   /* how far the line should be drawn for a given scroll position */
   function goal(sy: number) {
     const vh = window.innerHeight
     const { introLen, lengthAt } = drawing!
     const y = sy - pageTop
-    const max = Math.max(1, scrollHeight - vh)
-    const nearEnd = clamp((sy - (max - vh * 0.7)) / (vh * 0.7), 0, 1)
-    const k = 0.72 + 0.5 * nearEnd * nearEnd * (3 - 2 * nearEnd)
-    const beyondCuff = Math.max(0, lengthAt(y + vh * k) - introLen)
-    return introLen + beyondCuff * clamp(sy / (vh * 0.12), 0, 1)
+    const beyondShoulder = Math.max(0, lengthAt(y + vh) - introLen)
+    return introLen + beyondShoulder * clamp(sy / (vh * 0.12), 0, 1)
   }
 
   function paint() {
@@ -671,85 +605,53 @@ export function startLine(layoutPhotos?: () => void) {
     const lean = (dx / (Math.hypot(dx, dy) || 1)) * 14 - edge * 78
     tip.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
     tip.style.setProperty('--tilt', `${lean.toFixed(1)}deg`)
+    svg.classList.toggle('portrait-ready', drawn >= introLen)
     tip.classList.toggle('on', drawn > 0 && drawn < total - 2 && drawn !== introLen)
   }
 
-  /* The line follows a smoothed copy of the scroll position, and the pen has momentum:
-     it speeds up and slows down instead of starting and stopping, so a notchy scroll wheel
-     still gives one continuous stroke. */
-  let sy = window.scrollY,
-    vel = 0
   function tick(now: number) {
     raf = 0
     if (!drawing) return
-    const { total, introLen } = drawing
-    if (reduceMQ.matches) {
-      drawn = target = total
-      paint()
-      return
-    }
-    const dt = clamp((now - last) / 1000, 0, 1 / 30)
+    const scroll = Math.max(0, window.scrollY)
+    const dt = clamp(now - last, 0, 32)
     last = now
-    const scroll = window.scrollY
-    sy += (scroll - sy) * (1 - Math.exp(-dt / 0.14))
-    if (Math.abs(scroll - sy) < 0.5) sy = scroll
-    target = goal(sy)
-    const gap = target - drawn
-    // Give the opening the same duration on a phone and a wide display.
-    // As the reader scrolls away, catch up gradually in either direction.
-    const pace = Math.min(3400, 1120 + Math.abs(gap) * 0.22)
-    const opening = introLen / 6
-    const follow = clamp(sy / (innerHeight * 0.85), 0, 1)
-    const top = drawn < introLen ? opening + (pace - opening) * follow : pace
-    const want = Math.sign(gap) * Math.min(top, Math.abs(gap) / 0.25 + 14)
-    vel += (want - vel) * (1 - Math.exp(-dt / 0.12))
-    let next = drawn + vel * dt
-    if ((gap >= 0 && next > target) || (gap < 0 && next < target)) {
-      next = target
-      vel = 0
+    const target = goal(scroll)
+    const top = scroll - pageTop
+    const nib = drawing.pointAt(drawn)[1] - top
+    if (drawn < target && nib < -innerHeight * 0.1) {
+      opening = false
+      drawn = Math.min(target, drawing.toEdge(drawn, top, 1))
+    } else if (drawn > target && nib > innerHeight * 1.1) {
+      drawn = Math.max(target, drawing.toEdge(drawn, top + innerHeight, -1))
     }
-    drawn = next
+    if (opening) {
+      const progress = clamp((now - start) / 2850, 0, 1)
+      opening = progress < 1
+      drawn = progress * drawing.introLen
+    } else {
+      // Limit actual pen travel, including long horizontal strokes and both turns of the circle.
+      const gap = target - drawn
+      const step = dt * (mobileMQ.matches ? 0.68 : 0.9)
+      drawn = Math.abs(gap) < 0.5 ? target : drawn + clamp(gap * (1 - Math.exp(-dt / 115)), -step, step)
+    }
     paint()
-    if (Math.abs(target - drawn) > 0.4 || sy !== scroll)
-      raf = requestAnimationFrame(tick)
-    else {
-      drawn = target
-      vel = 0
-      paint()
-    }
+    if (opening || drawn !== target) chase()
   }
+
   function chase() {
-    if (!drawing) return
-    const { total } = drawing
-    /* with reduced motion the whole line is simply there; nothing animates */
-    if (reduceMQ.matches) {
-      if (drawn !== total) {
-        drawn = target = total
-        paint()
-      }
-      return
-    }
-    if (!raf) {
-      last = performance.now()
+    if (!raf && !reduceMQ.matches) {
       raf = requestAnimationFrame(tick)
     }
   }
 
-  /* re-measure and redraw; while resizing, the line keeps the same share of itself drawn */
-  function settle() {
-    const share = drawing?.total ? drawn / drawing.total : 0
-    if (!build()) return
-    const { total } = drawing!
-    if (reduceMQ.matches) {
-      drawn = target = total
-      paint()
-      return
-    }
-    drawn = share * total
-    sy = window.scrollY
-    target = goal(sy)
+  function align() {
+    if (!drawing) return
+    if (reduceMQ.matches || window.scrollY > 0) opening = false
+    if (opening) return
+    cancelAnimationFrame(raf)
+    raf = 0
+    drawn = reduceMQ.matches ? drawing.total : goal(window.scrollY)
     paint()
-    chase()
   }
 
   /* rebuild at most once a frame while the window is being resized */
@@ -759,7 +661,9 @@ export function startLine(layoutPhotos?: () => void) {
     if (!started || pending) return
     pending = requestAnimationFrame(() => {
       pending = 0
-      settle()
+      if (!build()) return
+      if (raf && !reduceMQ.matches) paint()
+      else align()
     })
   }
 
@@ -769,28 +673,23 @@ export function startLine(layoutPhotos?: () => void) {
     /* the line is on; the page's fallback drawing stays hidden */
     document.documentElement.setAttribute('data-line', '')
     started = true
-    if (reduceMQ.matches) {
-      drawn = target = drawing!.total
+    if (reduceMQ.matches || restoring) align()
+    else {
       paint()
-      return
+      chase()
     }
-    /* on a fresh load at the top, the line draws itself in; otherwise it's already there */
-    sy = window.scrollY
-    drawn = sy < 40 ? 0 : goal(sy)
-    paint()
-    chase()
   }
 
   window.addEventListener('scroll', chase, { passive: true })
-  // Browsers can restore a fragment or history position after the first drawing pass.
-  window.addEventListener('pageshow', () => {
-    requestAnimationFrame(() => {
-      if (!drawing || reduceMQ.matches || window.scrollY < 40) return
-      sy = window.scrollY
-      drawn = target = goal(sy)
-      vel = 0
-      paint()
-    })
+  let portraitVisible = false
+  const syncBlink = () => svg.classList.toggle('in-view', portraitVisible && !document.hidden)
+  new IntersectionObserver(([entry]) => {
+    portraitVisible = entry.isIntersecting
+    syncBlink()
+  }).observe($('#a-portrait')!)
+  document.addEventListener('visibilitychange', syncBlink)
+  window.addEventListener('pageshow', event => {
+    if (event.persisted || restoring) requestAnimationFrame(align)
   })
   window.addEventListener('resize', rebuild)
   if ('ResizeObserver' in window) new ResizeObserver(rebuild).observe(page)

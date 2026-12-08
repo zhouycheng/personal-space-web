@@ -42,24 +42,17 @@ export function writingActivity(entries: Entry[]) {
     const jan = Date.UTC(year, 0, 1)
     const offset = new Date(jan).getUTCDay()
     const days = (Date.UTC(year + 1, 0, 1) - jan) / 86400000
-    const halves = [0, 6].map(first => {
-      const start = Date.UTC(year, first, 1)
-      const pad = new Date(start).getUTCDay()
-      const length = (Date.UTC(year, first + 6, 1) - start) / 86400000
-      const months = Array.from({ length: 6 }, (_, i) => {
-        const date = new Date(Date.UTC(year, first + i, 1))
-        return {
-          name: date.toLocaleDateString('en', { month: 'short', timeZone: 'UTC' }),
-          week: Math.floor(((date.getTime() - jan) / 86400000 + offset) / 7) + 1,
-          halfWeek: Math.floor(((date.getTime() - start) / 86400000 + pad) / 7) + 1,
-        }
-      })
-      const dates = Array.from({ length }, (_, i) => {
-        const day = new Date(start + i * 86400000).toISOString().slice(0, 10)
-        return { day, entries: posts.get(day) ?? [] }
-      })
-      return { months, dates, pad, weeks: Math.ceil((length + pad) / 7) }
+    const months = Array.from({ length: 12 }, (_, i) => {
+      const date = new Date(Date.UTC(year, i, 1))
+      return {
+        name: date.toLocaleDateString('en', { month: 'short', timeZone: 'UTC' }),
+        week: Math.floor(((date.getTime() - jan) / 86400000 + offset) / 7) + 1,
+      }
     })
-    return { year, total: published.length, activeDays: posts.size, weeks: Math.ceil((days + offset) / 7), halves }
+    const dates = Array.from({ length: days }, (_, i) => {
+      const day = new Date(jan + i * 86400000).toISOString().slice(0, 10)
+      return { day, entries: posts.get(day) ?? [] }
+    })
+    return { year, total: published.length, activeDays: posts.size, weeks: Math.ceil((days + offset) / 7), months, dates, pad: offset }
   })
 }

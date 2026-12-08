@@ -1,6 +1,7 @@
 ---
 import GoodBread from './GoodBread.astro'
 import BackLink from '../components/BackLink.astro'
+import Letters from '../components/Letters.astro'
 
 interface Props { title?: string }
 const { title } = Astro.props
@@ -10,7 +11,7 @@ const { title } = Astro.props
   <main>
     <header>
       {title ? <BackLink href="/journal/">Journal</BackLink> : <BackLink href="/#dance">Home</BackLink>}
-      {!title && <h1>Journal</h1>}
+      {!title && <h1><Letters text="Journal" /></h1>}
     </header>
     <slot />
   </main>
@@ -27,12 +28,10 @@ const { title } = Astro.props
     padding: clamp(1.3125rem, 3.6vw, 3.0625rem) 5.5vw clamp(3.125rem, 7vw, 6.25rem);
     font-family: var(--pangram);
   }
-  @media (prefers-color-scheme: dark) {
-    :global(html:not([data-light])) main {
-      --text: #e8e2d9;
-      --muted: #b1b2c0;
-      --marker: #374c85;
-    }
+  :global(html[data-theme="dark"]) main {
+    --text: #e8e2d9;
+    --muted: #b1b2c0;
+    --marker: #374c85;
   }
   header { display: flex; align-items: center; justify-content: space-between; }
   h1 { font: 800 clamp(1.4375rem, 2.7vw, 2rem)/1 var(--pangram); letter-spacing: -.024em; }

@@ -1,5 +1,6 @@
 ---
 import { writingActivity, type Entry } from '../journal'
+import Letters from './Letters.astro'
 
 interface Props { entries: Entry[] }
 const years = writingActivity(Astro.props.entries)
@@ -7,7 +8,7 @@ const years = writingActivity(Astro.props.entries)
 
 {years.length > 0 && (
   <section class="activity" aria-labelledby="activity-title">
-    <h2 id="activity-title">Writing activity</h2>
+    <h2 id="activity-title"><Letters text="Writing activity" /></h2>
     <div class="year">
       Year
       {years.length === 1 ? <strong>{years[0].year}</strong> : (
@@ -16,35 +17,31 @@ const years = writingActivity(Astro.props.entries)
         </select>
       )}
     </div>
-    {years.map(({ year, total, activeDays, weeks, halves }, index) => (
+    {years.map(({ year, total, activeDays, weeks, months, dates, pad }, index) => (
       <div data-year={year} hidden={index !== 0}>
         <div class="stats" aria-live="polite">
           {total} {total === 1 ? 'post' : 'posts'} · {activeDays} {activeDays === 1 ? 'day' : 'days'} in {year}
         </div>
-        <div class="calendar" style={`--weeks:${weeks}`} role="group" aria-label={`Writing activity in ${year}`}>
-          {halves.map(half => (
-            <div class="half" style={`--half-weeks:${half.weeks}`}>
-              <div class="months" aria-hidden="true">
-                {half.months.map(month => (
-                  <span style={`--week:${month.week};--half-week:${month.halfWeek}`}>{month.name}</span>
-                ))}
-              </div>
-              <div class="weekdays" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
-              {Array.from({ length: half.pad }, () => <span class="pad" />)}
-              {half.dates.map(({ day, entries }) => {
-                if (!entries.length) return <span class="day" />
-                const first = entries[0]
-                const label = entries.length === 1 ? `${first.label} · ${first.title}` : `${first.label} · ${entries.length} posts`
-                return (
-                  <a
-                    class="day" data-level={Math.min(entries.length, 4)}
-                    href={entries.length === 1 ? first.href : '#' + first.slug}
-                    data-theme-link aria-label={label} title={label} data-day={day}
-                  />
-                )
-              })}
-            </div>
-          ))}
+        <div class="calendar" style={`--weeks:${weeks}`} role="group" tabindex="0" aria-label={`Writing activity in ${year}`}>
+          <div class="months" aria-hidden="true">
+            {months.map(month => (
+              <span style={`--week:${month.week}`}>{month.name}</span>
+            ))}
+          </div>
+          <div class="weekdays" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
+          {Array.from({ length: pad }, () => <span class="pad" />)}
+          {dates.map(({ day, entries }) => {
+            if (!entries.length) return <span class="day" />
+            const first = entries[0]
+            const label = entries.length === 1 ? `${first.label} · ${first.title}` : `${first.label} · ${entries.length} posts`
+            return (
+              <a
+                class="day" data-level={Math.min(entries.length, 4)}
+                href={entries.length === 1 ? first.href : '#' + first.slug}
+                data-theme-link aria-label={label} title={label} data-day={day}
+              />
+            )
+          })}
         </div>
       </div>
     ))}
@@ -67,6 +64,17 @@ const years = writingActivity(Astro.props.entries)
     select.addEventListener('change', showYear)
     window.addEventListener('pageshow', showYear)
   }
+  // History restores the page's vertical offset, but not the nested calendar's month.
+  const calendar = () => document.querySelector<HTMLElement>('.activity [data-year]:not([hidden]) .calendar')
+  window.addEventListener('pagehide', () => {
+    const left = calendar()?.scrollLeft
+    if (left || history.state?.calendarLeft)
+      history.replaceState({ ...history.state, calendarLeft: left }, '')
+  })
+  window.addEventListener('pageshow', () => {
+    const visible = calendar()
+    if (visible && history.state?.calendarLeft) visible.scrollLeft = history.state.calendarLeft
+  })
 </script>
 
 <style>
@@ -83,14 +91,12 @@ const years = writingActivity(Astro.props.entries)
     font: 400 .875rem/1.4 var(--pangram);
     container-type: inline-size;
   }
-  @media (prefers-color-scheme: dark) {
-    :global(html:not([data-light])) .activity {
-      --empty: #2b303d;
-      --first: #6885e6;
-      --second: #839ef6;
-      --third: #a3b6ff;
-      --fourth: #c5d2ff;
-    }
+  :global(html[data-theme="dark"]) .activity {
+    --empty: #2b303d;
+    --first: #6885e6;
+    --second: #839ef6;
+    --third: #a3b6ff;
+    --fourth: #c5d2ff;
   }
   h2 {
     color: var(--text);
@@ -114,17 +120,12 @@ const years = writingActivity(Astro.props.entries)
   .calendar {
     margin: 1.625rem 0 1.125rem;
     font-size: .75rem;
-  }
-  .calendar, .half {
     display: grid;
     grid-auto-flow: column;
     grid-template-columns: 2.25rem repeat(var(--weeks), minmax(0, 1fr));
     grid-template-rows: auto repeat(7, auto);
     gap: var(--gap);
   }
-  /* The July boundary shares a week on desktop. Narrow screens restart the grid there. */
-  .half { display: contents; }
-  .half + .half :is(.weekdays, .pad) { display: none; }
   .months {
     grid-area: 1 / 2 / 2 / -1;
     display: grid;
@@ -161,15 +162,25 @@ const years = writingActivity(Astro.props.entries)
   i:first-child { margin-left: 4px; }
   i:last-child { margin-right: 4px; }
   @container (max-width: 35rem) {
-    .calendar { display: block; margin: 1.3125rem 0 .875rem; --gap: 2px; }
-    .half {
-      display: grid;
-      grid-template-columns: 1.8125rem repeat(var(--half-weeks), minmax(0, 1fr));
+    .calendar {
+      --gap: 2px;
+      margin: 1.3125rem 0 .75rem;
+      padding-bottom: .375rem;
+      grid-template-columns: 1.875rem repeat(var(--weeks), minmax(.6875rem, 1fr));
+      overflow-x: auto;
+      overflow-y: hidden;
+      overscroll-behavior-x: contain;
+      scroll-padding-left: 2.25rem;
+      scrollbar-width: thin;
+      scrollbar-color: var(--rule) transparent;
     }
-    .half + .half { margin-top: 1.0625rem; }
-    .half + .half .weekdays { display: grid; }
-    .half + .half .pad { display: block; }
-    .months span { grid-column-start: var(--half-week); }
+    .weekdays {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: var(--paper);
+      box-shadow: var(--gap) 0 var(--paper);
+    }
     .key, .calendar { font-size: .6875rem; }
     .scale { gap: 3px; }
     i { width: .5625rem; }

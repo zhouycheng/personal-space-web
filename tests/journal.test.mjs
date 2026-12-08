@@ -21,19 +21,19 @@ test("only public posts count, with distinct URLs and one day for two posts", as
   assert.equal(entries[0].excerpt, "<p>第一句。</p><p>第二句。</p><p>第三句。</p>");
   const years = writingActivity(entries);
   assert.deepEqual(years.map(y => [y.year, y.total, y.activeDays]), [[2027, 2, 1], [2026, 1, 1]]);
-  assert.deepEqual(years[0].halves[0].dates[0].entries, entries.slice(0, 2));
+  assert.deepEqual(years[0].dates[0].entries, entries.slice(0, 2));
 });
 
 test("the leap day and the two partial weeks of a 54-column year fit the calendar", async () => {
   const [year] = writingActivity(await publishedEntries({ "20000101-note.md": post("2000-02-29") }));
-  const [first, second] = year.halves;
   assert.equal(year.weeks, 54);
-  assert.equal(first.pad, 6);
-  assert.equal(first.dates[59].day, "2000-02-29");
-  assert.equal(first.dates[59].entries.length, 1);
-  assert.equal(first.dates.at(-1).day, "2000-06-30");
-  assert.equal(second.dates[0].day, "2000-07-01");
-  assert.equal(second.pad, 6);
-  assert.equal(first.dates.length + second.dates.length, 366);
-  assert.equal(second.dates.at(-1).day, "2000-12-31");
+  assert.equal(year.pad, 6);
+  assert.equal(year.dates[59].day, "2000-02-29");
+  assert.equal(year.dates[59].entries.length, 1);
+  assert.equal(year.dates[181].day, "2000-06-30");
+  assert.equal(year.dates[182].day, "2000-07-01");
+  assert.equal(year.months.length, 12);
+  assert.equal(year.months[6].week, 27);
+  assert.equal(year.dates.length, 366);
+  assert.equal(year.dates.at(-1).day, "2000-12-31");
 });

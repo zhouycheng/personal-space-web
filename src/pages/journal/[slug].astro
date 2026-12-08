@@ -1,5 +1,6 @@
 ---
 import Journal from '../../reference/layouts/Journal.astro'
+import Letters from '../../reference/components/Letters.astro'
 import { entries } from '../../reference/entries'
 import { SCRIBBLE } from '../../reference/scribble'
 
@@ -15,7 +16,7 @@ const { entry } = Astro.props
     <header>
       <time datetime={entry.day} lang="en">{entry.label}</time>
       <h1>
-        {entry.title}
+        <Letters text={entry.title} />
         <svg viewBox="0 -8 307 40" preserveAspectRatio="none" aria-hidden="true">
           <path d={SCRIBBLE} vector-effect="non-scaling-stroke" />
         </svg>

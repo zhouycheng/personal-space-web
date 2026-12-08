@@ -44,6 +44,7 @@ export class Pen {
   p: Pt = [0, 0]
   t: Pt = [0, 1]
   intro?: number
+  loop?: [Seg, Seg]
   start(p: Pt, t: Pt) {
     this.p = p
     this.t = unit(t)
@@ -106,7 +107,7 @@ export class Pen {
   }
 }
 
-export function compileLine(pen: Pen, mainW: number) {
+export function compileLine(pen: Pen, mainW: number, inset = 0) {
   const f = (v: number) => Math.round(v * 10) / 10
   /* every unbroken stroke gets its own <path> (browsers restart dashes at each subpath) */
   const runs: Run[] = []
@@ -116,7 +117,7 @@ export function compileLine(pen: Pen, mainW: number) {
     Y: number[] = [],
     S: number[] = [],
     M: number[] = []
-  let introLen = 0
+  let introEnd = 0, loopStart = 0, loopEnd = 0
   const startRun = (p: Pt) => {
     const r: Run = {
       w: weight * mainW,
@@ -129,7 +130,7 @@ export function compileLine(pen: Pen, mainW: number) {
     return r
   }
   pen.segs.forEach((s, n) => {
-    if (n === pen.intro) introLen = S[S.length - 1]
+    if (n === pen.intro) introEnd = S.length - 1
     if ('w' in s) {
       if (s.w !== weight) {
         weight = s.w
@@ -157,6 +158,7 @@ export function compileLine(pen: Pen, mainW: number) {
       run = startRun(s[0])
     run.d += `C${f(s[1][0])} ${f(s[1][1])} ${f(s[2][0])} ${f(s[2][1])} ${f(s[3][0])} ${f(s[3][1])}`
     run.at = s[3]
+    if (s === pen.loop?.[0]) loopStart = S.length - 1
     const rough = len(sub(s[1], s[0])) + len(sub(s[2], s[1])) + len(sub(s[3], s[2]))
     const steps = clamp(Math.ceil(rough / 5), 3, 200)
     for (let i = 1; i <= steps; i++) {
@@ -167,12 +169,42 @@ export function compileLine(pen: Pen, mainW: number) {
       S.push(S[j - 1] + Math.hypot(p[0] - X[j - 1], p[1] - Y[j - 1]))
       M.push(Math.max(M[j - 1], p[1]))
     }
+    if (s === pen.loop?.[1]) loopEnd = S.length - 1
     run.b = S[S.length - 1]
   })
-  if (pen.intro === undefined || pen.intro >= pen.segs.length) introLen = 0
+  const introLen = S[introEnd] ?? 0
   const total = S[S.length - 1]
 
-  /* how much line there should be when the pen is level with page-y */
+  // Spread horizontal strokes and loops over nearby scroll positions, anchored at both ends.
+  const end = S.length - 1
+  const rise = Math.min(1 / 6, (M[end] - M[introEnd]) / (total - introLen))
+  if (rise > 0) {
+    for (let i = introEnd + 1; i < end; i++) {
+      M[i] = Math.max(Y[i], M[i - 1] + (S[i] - S[i - 1]) * rise)
+    }
+    let low = M[end]
+    for (let i = end - 1; i > introEnd; i--) {
+      low = Math.min(Y[i], low - (S[i + 1] - S[i]) * rise)
+      M[i] = clamp((M[i] + low) / 2, M[introEnd] + (S[i] - introLen) * rise, M[end] - (total - S[i]) * rise)
+    }
+  }
+
+  // Track the viewport bottom. Leave space below the nib until the final bow uses it up.
+  if (inset > 0) {
+    const bottom = M[end]
+    let visible = M[introEnd]
+    for (let i = introEnd + 1; i <= end; i++) {
+      visible = Math.max(Y[i] + 12, visible + (S[i] - S[i - 1]) / 18)
+      M[i] = Math.max(visible, Math.min(M[i] + inset, bottom - (total - S[i]) / 10))
+    }
+  }
+
+  // A single scroll threshold lets the pen finish both turns even if scrolling stops.
+  if (loopEnd) {
+    const bottom = Math.max(...Y.slice(loopStart, loopEnd + 1))
+    M.fill(clamp(bottom + 12, M[loopStart], M[loopEnd]), loopStart, loopEnd + 1)
+  }
+
   function lengthAt(y: number) {
     if (y >= M[M.length - 1]) return total
     let lo = 0,
@@ -182,9 +214,10 @@ export function compileLine(pen: Pen, mainW: number) {
       if (M[mid] <= y) lo = mid
       else hi = mid - 1
     }
-    return S[lo]
+    const span = M[lo + 1] - M[lo]
+    return span > 0 ? S[lo] + (S[lo + 1] - S[lo]) * clamp((y - M[lo]) / span, 0, 1) : S[lo]
   }
-  function pointAt(s: number) {
+  function indexAt(s: number) {
     let lo = 0,
       hi = S.length - 1
     while (lo < hi) {
@@ -194,7 +227,19 @@ export function compileLine(pen: Pen, mainW: number) {
     }
     /* Adjacent strokes can share their endpoint. */
     while (lo + 1 < S.length && S[lo + 1] === S[lo] && S[lo] <= s) lo++
-    const i = Math.max(1, lo),
+    return lo
+  }
+
+  // Skip only invisible ink. A loop can cross the same height several times.
+  function toEdge(s: number, edge: number, direction: 1 | -1) {
+    let i = indexAt(s)
+    const end = direction > 0 ? S.length - 1 : 0
+    while (i !== end && (edge - Y[i]) * direction > 0) i += direction
+    return S[i]
+  }
+
+  function pointAt(s: number) {
+    const i = Math.max(1, indexAt(s)),
       k = (s - S[i - 1]) / (S[i] - S[i - 1] || 1)
     return [
       X[i - 1] + (X[i] - X[i - 1]) * k,
@@ -204,5 +249,5 @@ export function compileLine(pen: Pen, mainW: number) {
     ]
   }
 
-  return { runs, total, introLen, lengthAt, pointAt }
+  return { runs, total, introLen, lengthAt, pointAt, toEdge }
 }

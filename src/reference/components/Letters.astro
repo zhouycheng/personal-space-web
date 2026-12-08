@@ -1,0 +1,6 @@
+---
+interface Props { text: string; offset?: number }
+const { text, offset = 0 } = Astro.props
+const letters = Array.from(new Intl.Segmenter().segment(text), part => part.segment)
+---
+{letters.map((letter, i) => letter.trim() ? <span class="letter" style={`--i:${i + offset}`}>{letter}</span> : letter)}

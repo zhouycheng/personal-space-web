@@ -1,3 +1,6 @@
+---
+import Letters from './Letters.astro'
+---
 <section class="dance" id="dance" aria-labelledby="dance-title">
   <button
     class="dance-art"
@@ -98,9 +101,9 @@
   <div class="dance-copy">
     <div aria-live="polite" aria-atomic="true">
       <h2 class="section-title" id="dance-title">
-        <span id="a-phrase" data-journal="I’m keeping a journal.">I’m learning to dance.</span>
+        <span id="a-phrase" data-journal="I’m keeping a journal."><Letters text="I’m learning to dance." /></span>
       </h2>
-      <p data-journal="It helps me find my own rhythm.">I want to remember my first steps.</p>
+      <p data-reveal data-journal="It helps me find my own rhythm.">I want to remember my first steps.</p>
     </div>
     <div class="btns">
       <button class="btn" type="button" aria-haspopup="dialog" aria-controls="dance-log">Dance log</button>
@@ -111,7 +114,7 @@
   <dialog id="dance-log" aria-labelledby="log-title" closedby="any">
     <form method="dialog">
       <h2 class="section-title" id="log-title">Dance log</h2>
-      <button aria-label="Close">×</button>
+      <button class="icon-btn" aria-label="Close">×</button>
     </form>
     <time datetime="2026-12-05">Sat, Dec 5, 2026</time>
     <p>I went dancing for the first time today.</p>
@@ -134,6 +137,11 @@
     dancer.disabled = isJournal
     for (const { el, dance, journal } of copy) {
       el.textContent = isJournal ? journal : dance
+    }
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const block = document.querySelector('.dance-copy [aria-live]')!
+      block.getAnimations().forEach(animation => animation.cancel())
+      block.animate({ opacity: [.62, 1] }, 170)
     }
   }
 
