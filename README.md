@@ -15,13 +15,14 @@
   <a href="CHANGELOG.md">变更记录</a>
 </p>
 
-手绘线条随滚动串起自我介绍、跳舞、项目、相册和联系方式。页面跟随系统配色，使用 `?theme=light` 可直接打开浅色预览。
+手绘线条随滚动串起自我介绍、跳舞、项目、相册和联系方式。网站按访客当地时间自动切换配色，07:00 至 19:00 使用浅色，其余时间使用深色。右下角可手动切换，偏好保留到下一个日夜分界。使用 `?theme=light` 可直接打开浅色预览。
 
 ## 页面
 
 - `/` 展示跳舞、三个精选项目和相册。照片可以拖动，打开后用方向键或滑动切换。页尾的气泡会显示当前上报的前台应用。
 - `/projects/` 列出完整项目清单，按 GitHub 仓库创建时间排序，日期按北京时间显示。资料在 [projects.ts](src/reference/projects.ts)。
-- `/journal/` 按发布日期展示日记和写作热力图。`/journal/<slug>/` 是单篇地址。原稿放在 [src/content/journal](src/content/journal)，文件名决定文章地址，日期写在 `pubDate`，草稿标为 `draft: true`。
+- 在 [projects.ts](src/reference/projects.ts) 中将 `featuredProject` 改为项目的 `name`，首页和完整项目页会同步用手绘双圈标出它。选中前三项以外的项目时，它会占用首页第三个位置。
+- `/journal/` 按发布日期展示日记和写作热力图。窄屏可横向滑动查看全年，从文章返回时会保留热力图的位置。`/journal/<slug>/` 是单篇地址。原稿放在 [src/content/journal](src/content/journal)，文件名决定文章地址，日期写在 `pubDate`，草稿标为 `draft: true`。
 
 页面入口在 [src/pages](src/pages)，共享排版和首页交互在 [src/reference](src/reference)。相册文件按内容的 SHA-256 命名，换图时更新文件名和 [照片清单](src/reference/photos.ts)。设计与素材署名见 [素材说明](public/reference-notice.txt)。
 
