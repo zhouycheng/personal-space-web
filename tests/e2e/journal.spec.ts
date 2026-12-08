@@ -45,6 +45,7 @@ test("Journal follows the home theme and returns to the same reading positions",
   await page.getByRole("link", { name: /Journal/i }).click();
   await expect(page).toHaveURL(/\/journal\/\?theme=light$/);
   await expect.poll(y).toBe(reading);
+  await expect(page.locator("article .appearing, article .waiting")).toHaveCount(0);
   await page.getByRole("link", { name: /Home/i }).click();
   await expect(page).toHaveURL(/\/\?theme=light$/);
   // WebKit can round the restored position to the adjacent CSS pixel.
@@ -53,17 +54,40 @@ test("Journal follows the home theme and returns to the same reading positions",
   await expect(page.locator(".seated")).toBeVisible();
 });
 
-test("the writing calendar opens the published post and direct links work", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+test("the writing calendar opens the published post and direct links work", async ({ page, isMobile }) => {
+  await page.clock.setFixedTime(new Date(2026, 0, 1, 22));
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/journal/");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(24, 27, 35)");
   await expect(page.locator(".months span")).toHaveCount(12);
+  await expect(page.locator(".weekdays")).toHaveCount(1);
+  const calendar = page.locator(".calendar");
+  const start = await calendar.evaluate(el => {
+    const x = () => el.querySelector(".weekdays")!.getBoundingClientRect().left;
+    const left = x();
+    el.scrollLeft = el.scrollWidth;
+    return {
+      scrolled: el.scrollLeft, shift: x() - left,
+      end: el.querySelector(".months span:last-child")!.getBoundingClientRect().right,
+      rows: new Set([...el.querySelectorAll(".day")].map(day => day.getBoundingClientRect().top)).size,
+    };
+  });
+  expect(start.rows).toBe(7);
+  expect(start.shift).toBe(0);
+  expect(start.end).toBeLessThanOrEqual(page.viewportSize()!.width);
+  if (isMobile) expect(start.scrolled).toBeGreaterThan(200);
+  else expect(start.scrolled).toBe(0);
+  const left = await calendar.evaluate(el => {
+    el.scrollLeft = 135;
+    return el.scrollLeft;
+  });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   await page.locator("a.day").click();
   await expect(page.locator(".prose strong")).toHaveText("polebug23");
   const url = page.url();
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Journal" })).toBeVisible();
+  await expect.poll(() => calendar.evaluate(el => el.scrollLeft)).toBe(left);
   await page.goto(url);
   await page.reload();
   await expect(page.locator(".prose p")).toHaveCount(8);

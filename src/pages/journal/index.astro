@@ -1,6 +1,7 @@
 ---
 import Journal from '../../reference/layouts/Journal.astro'
 import WritingActivity from '../../reference/components/WritingActivity.astro'
+import Letters from '../../reference/components/Letters.astro'
 import { entries } from '../../reference/entries'
 ---
 
@@ -10,7 +11,7 @@ import { entries } from '../../reference/entries'
     {entries.map(entry => (
       <article id={entry.slug} lang="zh-CN">
         <time lang="en" datetime={entry.day}>{entry.label}</time>
-        <h2><a href={entry.href} data-theme-link>{entry.title}</a></h2>
+        <h2><a href={entry.href} data-theme-link><Letters text={entry.title} /></a></h2>
         <div class="prose" set:html={entry.excerpt} />
         <a class="continue" href={entry.href} data-theme-link lang="en">Continue reading →</a>
       </article>
